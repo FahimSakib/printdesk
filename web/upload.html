@@ -108,7 +108,47 @@
             <div class="step-block">
               <span class="step-block__label" id="stepOptionLabel">২. প্রিন্ট অপশন নির্বাচন করুন</span>
               <div id="optionsList" class="option-list" role="radiogroup" aria-labelledby="stepOptionLabel">
-                <div class="state-box" id="optionsLoading">লোড হচ্ছে…</div>
+                <div class="skel-options" aria-busy="true" aria-label="Loading print options">
+                  <div class="skel-option-row">
+                    <div class="skel-option-row__lead">
+                      <span class="skel skel--icon"></span>
+                      <div class="skel-stack" style="width: 60%;">
+                        <span class="skel skel--title" style="width: 58%;"></span>
+                        <span class="skel skel--line" style="width: 90%;"></span>
+                      </div>
+                    </div>
+                    <div class="skel-stack" style="align-items: flex-end; width: 88px;">
+                      <span class="skel skel--title" style="width: 100%;"></span>
+                      <span class="skel skel--line" style="width: 72%;"></span>
+                    </div>
+                  </div>
+                  <div class="skel-option-row">
+                    <div class="skel-option-row__lead">
+                      <span class="skel skel--icon"></span>
+                      <div class="skel-stack" style="width: 55%;">
+                        <span class="skel skel--title" style="width: 64%;"></span>
+                        <span class="skel skel--line" style="width: 82%;"></span>
+                      </div>
+                    </div>
+                    <div class="skel-stack" style="align-items: flex-end; width: 88px;">
+                      <span class="skel skel--title" style="width: 92%;"></span>
+                      <span class="skel skel--line" style="width: 68%;"></span>
+                    </div>
+                  </div>
+                  <div class="skel-option-row">
+                    <div class="skel-option-row__lead">
+                      <span class="skel skel--icon"></span>
+                      <div class="skel-stack" style="width: 58%;">
+                        <span class="skel skel--title" style="width: 48%;"></span>
+                        <span class="skel skel--line" style="width: 86%;"></span>
+                      </div>
+                    </div>
+                    <div class="skel-stack" style="align-items: flex-end; width: 88px;">
+                      <span class="skel skel--title" style="width: 96%;"></span>
+                      <span class="skel skel--line" style="width: 76%;"></span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -209,7 +249,22 @@
             <span id="refreshHistoryText">রিফ্রেশ</span>
           </button>
         </div>
-        <div id="historyContainer"></div>
+        <div id="historyContainer">
+          <div class="skel-table" aria-busy="true" aria-label="Loading previous uploads">
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 48px;"></span>
+              <span class="skel skel--line" style="width: 68%;"></span>
+              <span class="skel skel--line" style="width: 54px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 48px;"></span>
+              <span class="skel skel--line" style="width: 52%;"></span>
+              <span class="skel skel--line" style="width: 48px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 

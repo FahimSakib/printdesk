@@ -93,7 +93,36 @@
         </div>
 
         <div id="queueContainer">
-          <div class="state-box">Loading print queue…</div>
+          <div class="skel-table" aria-busy="true" aria-label="Loading print queue">
+            <div class="skel-tr">
+              <span class="skel skel--line" style="width: 50px;"></span>
+              <div class="skel-stack"><span class="skel skel--title" style="width: 55%;"></span><span class="skel skel--line" style="width: 35%;"></span></div>
+              <span class="skel skel--line" style="width: 85%;"></span>
+              <span class="skel skel--line" style="width: 54px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+            <div class="skel-tr">
+              <span class="skel skel--line" style="width: 50px;"></span>
+              <div class="skel-stack"><span class="skel skel--title" style="width: 68%;"></span><span class="skel skel--line" style="width: 42%;"></span></div>
+              <span class="skel skel--line" style="width: 72%;"></span>
+              <span class="skel skel--line" style="width: 54px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+            <div class="skel-tr">
+              <span class="skel skel--line" style="width: 50px;"></span>
+              <div class="skel-stack"><span class="skel skel--title" style="width: 46%;"></span><span class="skel skel--line" style="width: 30%;"></span></div>
+              <span class="skel skel--line" style="width: 80%;"></span>
+              <span class="skel skel--line" style="width: 54px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+            <div class="skel-tr">
+              <span class="skel skel--line" style="width: 50px;"></span>
+              <div class="skel-stack"><span class="skel skel--title" style="width: 60%;"></span><span class="skel skel--line" style="width: 38%;"></span></div>
+              <span class="skel skel--line" style="width: 64%;"></span>
+              <span class="skel skel--line" style="width: 54px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -110,7 +139,22 @@
           </div>
         </div>
 
-        <div id="optionsTableWrap" style="margin-bottom: var(--space-xl);"></div>
+        <div id="optionsTableWrap" style="margin-bottom: var(--space-xl);">
+          <div class="skel-table" aria-busy="true" aria-label="Loading print options">
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 44px;"></span>
+              <span class="skel skel--line" style="width: 62%;"></span>
+              <span class="skel skel--line" style="width: 58px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 44px;"></span>
+              <span class="skel skel--line" style="width: 54%;"></span>
+              <span class="skel skel--line" style="width: 58px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+          </div>
+        </div>
 
         <div class="form-panel" id="optFormPanel" hidden>
           <h2 id="optFormHeading" style="margin-bottom: var(--space-md);">Add new print option</h2>
@@ -185,7 +229,22 @@
             <span>Re-scan printers</span>
           </button>
         </div>
-        <div id="printersContainer"></div>
+        <div id="printersContainer">
+          <div class="skel-table" aria-busy="true" aria-label="Loading printers">
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 44px;"></span>
+              <span class="skel skel--line" style="width: 58%;"></span>
+              <span class="skel skel--line" style="width: 52px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 44px;"></span>
+              <span class="skel skel--line" style="width: 48%;"></span>
+              <span class="skel skel--line" style="width: 52px; justify-self: end;"></span>
+              <span class="skel skel--pill"></span>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 4: PUBLIC LINK / NETWORK -->
@@ -295,7 +354,22 @@
           <h1>Print statistics (SQLite)</h1>
           <span class="section-head__sub">Live totals from jobs stored on this PC.</span>
         </div>
-        <div id="statsTableWrap"></div>
+        <div id="statsTableWrap">
+          <div class="skel-table" aria-busy="true" aria-label="Loading statistics">
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 52px;"></span>
+              <span class="skel skel--line" style="width: 72%;"></span>
+              <span class="skel skel--line" style="width: 60px; justify-self: end;"></span>
+              <span class="skel skel--line" style="width: 60px; justify-self: end;"></span>
+            </div>
+            <div class="skel-tr skel-tr--compact">
+              <span class="skel skel--line" style="width: 52px;"></span>
+              <span class="skel skel--line" style="width: 64%;"></span>
+              <span class="skel skel--line" style="width: 60px; justify-self: end;"></span>
+              <span class="skel skel--line" style="width: 60px; justify-self: end;"></span>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 6: SETTINGS -->
