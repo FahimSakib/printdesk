@@ -198,26 +198,34 @@ $doc.DefaultPageSettings.Color = %s
 foreach ($ps in $doc.PrinterSettings.PaperSizes) { if ($ps.Kind -eq 'A4') { $doc.DefaultPageSettings.PaperSize = $ps; break } }
 $doc.add_PrintPage({
   param($sender, $e)
-  $b = $e.MarginBounds
+  $b = $e.PageSettings.PrintableArea
   $ratio = [Math]::Min($b.Width / $img.Width, $b.Height / $img.Height)
   $w = [int]($img.Width * $ratio)
   $h = [int]($img.Height * $ratio)
-  $x = $b.X + [int](($b.Width - $w) / 2)
-  $y = $b.Y + [int](($b.Height - $h) / 2)
+  $x = [int](($b.Width - $w) / 2)
+  $y = [int](($b.Height - $h) / 2)
   $attr = New-Object System.Drawing.Imaging.ImageAttributes
-  if (-not %s) {
-    $cm = New-Object System.Drawing.Imaging.ColorMatrix
-    $cm.Matrix00 = 0.3;  $cm.Matrix01 = 0.3;  $cm.Matrix02 = 0.3
-    $cm.Matrix10 = 0.59; $cm.Matrix11 = 0.59; $cm.Matrix12 = 0.59
-    $cm.Matrix20 = 0.11; $cm.Matrix21 = 0.11; $cm.Matrix22 = 0.11
-    $attr.SetColorMatrix($cm)
+  try {
+    if (-not %s) {
+      $cm = New-Object System.Drawing.Imaging.ColorMatrix
+      $cm.Matrix00 = 0.3;  $cm.Matrix01 = 0.3;  $cm.Matrix02 = 0.3
+      $cm.Matrix10 = 0.59; $cm.Matrix11 = 0.59; $cm.Matrix12 = 0.59
+      $cm.Matrix20 = 0.11; $cm.Matrix21 = 0.11; $cm.Matrix22 = 0.11
+      $attr.SetColorMatrix($cm)
+    }
+    $dest = New-Object System.Drawing.Rectangle $x, $y, $w, $h
+    $e.Graphics.DrawImage($img, $dest, 0, 0, $img.Width, $img.Height, [System.Drawing.GraphicsUnit]::Pixel, $attr)
+  } finally {
+    $attr.Dispose()
   }
-  $dest = New-Object System.Drawing.Rectangle $x, $y, $w, $h
-  $e.Graphics.DrawImage($img, $dest, 0, 0, $img.Width, $img.Height, [System.Drawing.GraphicsUnit]::Pixel, $attr)
   $e.HasMorePages = $false
 })
-$doc.Print()
-$img.Dispose()
+try {
+  $doc.Print()
+} finally {
+  $doc.Dispose()
+  $img.Dispose()
+}
 `, psQuote(path), psQuote(printerName), copies, duplexVal, colorVal, colorVal)
 }
 
@@ -288,27 +296,34 @@ $doc.add_PrintPage({
   AwaitAction ($pg.RenderToStreamAsync($stream, $opts))
   $netStream = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
   $img = [System.Drawing.Image]::FromStream($netStream)
-  $b = $e.PageBounds
-  $ratio = [Math]::Min($b.Width / $img.Width, $b.Height / $img.Height)
-  $w = [int]($img.Width * $ratio)
-  $h = [int]($img.Height * $ratio)
-  $x = $b.X + [int](($b.Width - $w) / 2)
-  $y = $b.Y + [int](($b.Height - $h) / 2)
   $attr = New-Object System.Drawing.Imaging.ImageAttributes
-  if (-not %s) {
-    $cm = New-Object System.Drawing.Imaging.ColorMatrix
-    $cm.Matrix00 = 0.3;  $cm.Matrix01 = 0.3;  $cm.Matrix02 = 0.3
-    $cm.Matrix10 = 0.59; $cm.Matrix11 = 0.59; $cm.Matrix12 = 0.59
-    $cm.Matrix20 = 0.11; $cm.Matrix21 = 0.11; $cm.Matrix22 = 0.11
-    $attr.SetColorMatrix($cm)
+  try {
+    $b = $e.PageSettings.PrintableArea
+    $ratio = [Math]::Min($b.Width / $img.Width, $b.Height / $img.Height)
+    $w = [int]($img.Width * $ratio)
+    $h = [int]($img.Height * $ratio)
+    $x = [int](($b.Width - $w) / 2)
+    $y = [int](($b.Height - $h) / 2)
+    if (-not %s) {
+      $cm = New-Object System.Drawing.Imaging.ColorMatrix
+      $cm.Matrix00 = 0.3;  $cm.Matrix01 = 0.3;  $cm.Matrix02 = 0.3
+      $cm.Matrix10 = 0.59; $cm.Matrix11 = 0.59; $cm.Matrix12 = 0.59
+      $cm.Matrix20 = 0.11; $cm.Matrix21 = 0.11; $cm.Matrix22 = 0.11
+      $attr.SetColorMatrix($cm)
+    }
+    $dest = New-Object System.Drawing.Rectangle $x, $y, $w, $h
+    $e.Graphics.DrawImage($img, $dest, 0, 0, $img.Width, $img.Height, [System.Drawing.GraphicsUnit]::Pixel, $attr)
+  } finally {
+    $attr.Dispose(); $img.Dispose(); $netStream.Dispose(); $stream.Dispose(); $pg.Dispose()
   }
-  $dest = New-Object System.Drawing.Rectangle $x, $y, $w, $h
-  $e.Graphics.DrawImage($img, $dest, 0, 0, $img.Width, $img.Height, [System.Drawing.GraphicsUnit]::Pixel, $attr)
-  $img.Dispose(); $netStream.Dispose(); $stream.Dispose(); $pg.Dispose()
   $script:idx++
   $e.HasMorePages = ($script:idx -lt $pages.Count)
 })
-$doc.Print()
+try {
+  $doc.Print()
+} finally {
+  $doc.Dispose()
+}
 `, psQuote(path), psQuote(pageRange), psQuote(printerName), copies, duplexVal, colorVal, colorVal)
 }
 

@@ -38,3 +38,15 @@ func TestOfficeDocForcesReview(t *testing.T) {
 		t.Fatalf("expected Office doc to require review: %+v", info)
 	}
 }
+
+func TestWebPImageForcesReview(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "photo.webp")
+	if err := os.WriteFile(p, []byte("RIFF\x00\x00\x00\x00WEBP"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	info := Inspect(p, "photo.webp")
+	if info.Kind != KindImage || info.PageCount != 1 || !info.NeedsReview || info.AutoPrintable {
+		t.Fatalf("expected WebP to require review with 1 page: %+v", info)
+	}
+}

@@ -69,6 +69,17 @@ func Inspect(path string, originalName string) Info {
 
 	switch kind {
 	case KindImage:
+		if ext == ".webp" {
+			return Info{
+				Kind:          KindImage,
+				Extension:     ext,
+				PageCount:     1,
+				NeedsReview:   true,
+				AutoPrintable: false,
+				ReasonEN:      "WebP image requires manual open & print on Windows",
+				ReasonBN:      "WebP ছবি — ম্যানুয়ালি খুলে প্রিন্ট করতে হবে",
+			}
+		}
 		return Info{
 			Kind:          KindImage,
 			Extension:     ext,

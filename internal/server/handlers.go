@@ -275,7 +275,7 @@ func (a *App) handlePublicUpload(w http.ResponseWriter, r *http.Request) {
 		SupportsDuplex: supportsDuplex,
 		PriceSingle:    opt.PriceSingle,
 		PriceDuplex:    opt.PriceDuplex,
-		IsOfficeReview: info.NeedsReview,
+		IsOfficeReview: info.NeedsReview && info.PageCount == 0,
 	})
 	if qErr != nil {
 		_ = os.Remove(storedPath)
