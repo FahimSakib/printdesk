@@ -204,19 +204,25 @@
               </select>
             </div>
 
-            <div class="field" style="margin-top: var(--space-md);">
+            <div class="field" id="customUrlBlock" style="margin-top: var(--space-md);">
               <label class="field__label" for="netOverrideURL">Custom public URL (for port forwarding or named tunnel)</label>
               <input id="netOverrideURL" class="input input--mono" type="text" placeholder="http://your-ip:8080">
             </div>
 
             <div class="form-actions">
               <button type="button" class="btn btn--primary" id="saveNetBtn">Save link settings</button>
-              <button type="button" class="btn btn--accent" id="tunnelStartBtn">Start tunnel</button>
-              <button type="button" class="btn btn--quiet" id="tunnelStopBtn" hidden>Stop tunnel</button>
             </div>
-            <p class="field__hint" id="tunnelStatusText" style="margin-top: var(--space-xs);"></p>
 
-            <div style="margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule);">
+            <div id="cloudflareBlock" style="margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule);">
+              <span class="field__label" style="display: block; margin-bottom: var(--space-2xs);">Cloudflare Quick Tunnel (temporary URL)</span>
+              <div class="form-actions">
+                <button type="button" class="btn btn--accent btn--sm" id="tunnelStartBtn">Start Cloudflare tunnel</button>
+                <button type="button" class="btn btn--quiet btn--sm" id="tunnelStopBtn" hidden>Stop Cloudflare tunnel</button>
+              </div>
+              <p class="field__hint" id="tunnelStatusText" style="margin-top: var(--space-xs);"></p>
+            </div>
+
+            <div id="tailscaleBlock" style="margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule);">
               <span class="field__label" style="display: block; margin-bottom: var(--space-2xs);">Built-in Tailscale Funnel (optional, permanent URL)</span>
               <p class="cell-meta" style="margin-bottom: var(--space-sm);">LAN Wi-Fi remains the default. Use this only if customers need permanent HTTPS access on mobile data.</p>
               <details style="margin-bottom: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); padding: var(--space-xs) var(--space-sm); background: var(--color-paper-2);">

@@ -557,6 +557,15 @@
     });
   }
 
+  function syncNetworkModePanels() {
+    const mode = $('netModeSelect') ? $('netModeSelect').value : 'lan';
+    const n = state.network || {};
+    const ts = n.tailscale || {};
+    if ($('customUrlBlock')) $('customUrlBlock').hidden = mode !== 'port_forward';
+    if ($('cloudflareBlock')) $('cloudflareBlock').hidden = mode !== 'tunnel' && !n.tunnel_running;
+    if ($('tailscaleBlock')) $('tailscaleBlock').hidden = mode !== 'tailscale' && !ts.running;
+  }
+
   function renderNetwork() {
     if (!state.network || !state.settings) return;
     const n = state.network;
@@ -575,11 +584,11 @@
     if (n.tunnel_running) {
       $('tunnelStatusText').textContent = n.tunnel_url ? 'Tunnel running: ' + n.tunnel_url : 'Starting Cloudflare Quick Tunnel…';
     } else if (!n.tunnel_available) {
-      $('tunnelStatusText').textContent = 'cloudflared is not installed on this PC. LAN Wi-Fi QR and built-in Tailscale Funnel work without it.';
+      $('tunnelStatusText').textContent = 'cloudflared is not installed on this PC. Use LAN Wi-Fi QR or Built-in Tailscale Funnel instead.';
     } else if (n.tunnel_error) {
       $('tunnelStatusText').textContent = n.tunnel_error;
     } else {
-      $('tunnelStatusText').textContent = 'LAN URL ready: ' + n.lan_url;
+      $('tunnelStatusText').textContent = 'Ready to start a temporary HTTPS URL.';
     }
 
     const ts = n.tailscale || {};
@@ -602,6 +611,7 @@
         $('tsStatusText').textContent = 'Off (using LAN / selected mode).';
       }
     }
+    syncNetworkModePanels();
     if (ts.running && !(ts.connected && ts.url)) ensureTsPolling();
   }
 
@@ -840,6 +850,8 @@
       $('copyMsg').textContent = 'Select and copy the URL manually.';
     }
   });
+
+  $('netModeSelect').addEventListener('change', syncNetworkModePanels);
 
   $('saveNetBtn').addEventListener('click', async () => {
     if (!state.settings) return;
