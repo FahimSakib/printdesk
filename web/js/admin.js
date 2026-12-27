@@ -41,20 +41,28 @@
     el.textContent = msg;
   }
 
+  let sharedAudioCtx = null;
   function playChime() {
     if (!state.settings || !state.settings.sound_enabled) return;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const now = ctx.currentTime;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+        sharedAudioCtx = new Ctx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      const now = sharedAudioCtx.currentTime;
       [660, 880].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const osc = sharedAudioCtx.createOscillator();
+        const gain = sharedAudioCtx.createGain();
         osc.type = 'sine';
         osc.frequency.value = freq;
         gain.gain.setValueAtTime(0.08, now + idx * 0.11);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.18);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(sharedAudioCtx.destination);
         osc.start(now + idx * 0.11);
         osc.stop(now + idx * 0.11 + 0.2);
       });
@@ -80,7 +88,8 @@
     return data;
   }
 
-  async function loadOverview() {
+  async function loadOverview(opts = {}) {
+    const queueOnly = Boolean(opts.queueOnly);
     try {
       showError('');
       const data = await api('/api/admin/overview');
@@ -90,7 +99,14 @@
       state.options = data.options || [];
       state.printers = data.printers || [];
       state.network = data.network;
-      renderAll();
+      if (queueOnly) {
+        renderHeader();
+        renderStatsStrip();
+        renderQueue();
+        renderStatsTable();
+      } else {
+        renderAll();
+      }
     } catch (e) {
       showError(e.message);
       $('queueContainer').innerHTML = `<div class="state-box"><div class="state-box__title">Could not load data</div>${escapeHtml(e.message)}</div>`;
@@ -571,8 +587,15 @@
     const n = state.network;
     $('activePublicURL').value = n.effective_public_url || n.lan_url;
     $('openUrlLink').href = n.effective_public_url || n.lan_url;
-    $('netModeSelect').value = state.settings.network_mode || 'lan';
-    $('netOverrideURL').value = state.settings.public_url_override || '';
+    if ($('tsHostname') && state.settings.tailscale_hostname && document.activeElement !== $('tsHostname')) {
+      $('tsHostname').value = state.settings.tailscale_hostname;
+    }
+    if (document.activeElement !== $('netModeSelect')) {
+      $('netModeSelect').value = state.settings.network_mode || 'lan';
+    }
+    if (document.activeElement !== $('netOverrideURL')) {
+      $('netOverrideURL').value = state.settings.public_url_override || '';
+    }
     const qrURL = `/api/admin/qr.png?url=${encodeURIComponent(n.effective_public_url || n.lan_url)}&t=${Date.now()}`;
     $('qrImage').src = qrURL;
     if ($('qrDownloadLink')) $('qrDownloadLink').href = `/api/admin/qr.png?url=${encodeURIComponent(n.effective_public_url || n.lan_url)}`;
@@ -697,9 +720,13 @@
         const msg = JSON.parse(ev.data);
         if (msg.type === 'job_created') {
           playChime();
-          loadOverview();
-        } else if (msg.type === 'job_updated' || msg.type === 'settings_updated') {
-          loadOverview();
+          loadOverview({ queueOnly: true });
+        } else if (msg.type === 'job_updated') {
+          loadOverview({ queueOnly: true });
+        } else if (msg.type === 'settings_updated') {
+          const active = document.activeElement;
+          const editingForm = active && (active.closest('#panel-network') || active.closest('#settingsForm'));
+          loadOverview({ queueOnly: Boolean(editingForm) });
         }
       } catch {}
     };
@@ -766,7 +793,7 @@
       const qrSrc = $('qrImage').src;
       const w = window.open('', '_blank', 'width=520,height=640');
       if (!w) return;
-      w.document.write(`<!doctype html><html><head><title>PrintDesk QR</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px}img{width:280px;height:280px;border:1px solid #222;padding:12px}p{font-size:16px;margin:14px 0;word-break:break-all}</style></head><body><h1>Scan to Print</h1><img src="${qrSrc}" alt="QR code"><p>${escapeHtml(url)}</p><p>স্ক্যান করে ফাইল আপলোড করুন</p><script>window.onload=()=>{window.print();}</script></body></html>`);
+      w.document.write(`<!doctype html><html><head><title>PrintDesk QR</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px}img{width:280px;height:280px;border:1px solid #222;padding:12px}p{font-size:16px;margin:14px 0;word-break:break-all}</style></head><body><h1>Scan to Print</h1><img src="${escapeHtml(qrSrc)}" alt="QR code"><p>${escapeHtml(url)}</p><p>স্ক্যান করে ফাইল আপলোড করুন</p><script>window.onload=()=>{window.print();}</script></body></html>`);
       w.document.close();
     });
   }
