@@ -15,14 +15,15 @@ import (
 
 // Status describes current public link endpoints and optional tunnel state.
 type Status struct {
-	LocalIP            string `json:"local_ip"`
-	LANURL             string `json:"lan_url"`
-	TunnelRunning      bool   `json:"tunnel_running"`
-	TunnelURL          string `json:"tunnel_url"`
-	TunnelAvailable    bool   `json:"tunnel_available"`
-	TunnelError        string `json:"tunnel_error"`
-	EffectivePublicURL string `json:"effective_public_url"`
-	NetworkMode        string `json:"network_mode"`
+	LocalIP            string      `json:"local_ip"`
+	LANURL             string      `json:"lan_url"`
+	TunnelRunning      bool        `json:"tunnel_running"`
+	TunnelURL          string      `json:"tunnel_url"`
+	TunnelAvailable    bool        `json:"tunnel_available"`
+	TunnelError        string      `json:"tunnel_error"`
+	Tailscale          TsnetStatus `json:"tailscale"`
+	EffectivePublicURL string      `json:"effective_public_url"`
+	NetworkMode        string      `json:"network_mode"`
 }
 
 // TunnelManager manages an optional zero-config cloudflared Quick Tunnel process.
@@ -140,11 +141,16 @@ func (tm *TunnelManager) Stop() {
 	tm.cmd = nil
 }
 
-// Status computes the active LAN, tunnel, and effective public URLs.
-func (tm *TunnelManager) Status(publicPort int, networkMode string, overrideURL string) Status {
+// Status computes the active LAN, tunnel, Tailscale Funnel, and effective public URLs.
+func (tm *TunnelManager) Status(publicPort int, networkMode string, overrideURL string, ts ...TsnetStatus) Status {
 	tm.mu.Lock()
 	tRun, tURL, tErr := tm.running, tm.url, tm.lastErr
 	tm.mu.Unlock()
+
+	var tsSt TsnetStatus
+	if len(ts) > 0 {
+		tsSt = ts[0]
+	}
 
 	ip := DetectLocalIP()
 	lan := fmt.Sprintf("http://%s:%d", ip, publicPort)
@@ -154,6 +160,12 @@ func (tm *TunnelManager) Status(publicPort int, networkMode string, overrideURL 
 	case "tunnel":
 		if tURL != "" {
 			effective = tURL
+		} else if strings.TrimSpace(overrideURL) != "" {
+			effective = strings.TrimRight(strings.TrimSpace(overrideURL), "/")
+		}
+	case "tailscale":
+		if tsSt.URL != "" {
+			effective = tsSt.URL
 		} else if strings.TrimSpace(overrideURL) != "" {
 			effective = strings.TrimRight(strings.TrimSpace(overrideURL), "/")
 		}
@@ -170,6 +182,7 @@ func (tm *TunnelManager) Status(publicPort int, networkMode string, overrideURL 
 		TunnelURL:          tURL,
 		TunnelAvailable:    CloudflaredInstalled(),
 		TunnelError:        tErr,
+		Tailscale:          tsSt,
 		EffectivePublicURL: effective,
 		NetworkMode:        networkMode,
 	}
