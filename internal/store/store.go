@@ -37,6 +37,7 @@ type Settings struct {
 	AutoMaxPrice      float64 `json:"auto_max_price"`
 	AutoMaxCopies     int     `json:"auto_max_copies"`
 	AutoHoldImages    bool    `json:"auto_hold_images"`
+	AutoMarkPaid      bool    `json:"auto_mark_paid"`
 }
 
 // PrinterConfig stores optional manual capability overrides for an installed printer.
@@ -279,6 +280,7 @@ CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
 		"auto_max_price":      "100",
 		"auto_max_copies":     "5",
 		"auto_hold_images":    "1",
+		"auto_mark_paid":      "1",
 	}
 	for k, v := range defaults {
 		if _, err := s.db.Exec(`INSERT OR IGNORE INTO settings(key, value) VALUES(?, ?)`, k, v); err != nil {
@@ -426,6 +428,7 @@ func (s *Store) GetSettings() (Settings, error) {
 		AutoMaxPrice:      parseFloat("auto_max_price", 100),
 		AutoMaxCopies:     parseInt("auto_max_copies", 5),
 		AutoHoldImages:    m["auto_hold_images"] != "0",
+		AutoMarkPaid:      m["auto_mark_paid"] != "0",
 	}, nil
 }
 
@@ -488,6 +491,7 @@ func (s *Store) SaveSettings(st Settings) error {
 		"auto_max_price":      strconv.FormatFloat(st.AutoMaxPrice, 'f', -1, 64),
 		"auto_max_copies":     strconv.Itoa(st.AutoMaxCopies),
 		"auto_hold_images":    strconv.Itoa(boolToInt(st.AutoHoldImages)),
+		"auto_mark_paid":      strconv.Itoa(boolToInt(st.AutoMarkPaid)),
 	}
 
 	tx, err := s.db.Begin()

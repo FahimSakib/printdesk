@@ -124,16 +124,29 @@ func (w *Worker) processJob(jobID int64) {
 		w.Broadcast(Event{Type: "job_updated", Job: updated})
 	}
 
+	printerSupportsColor := false
+	if detected, lErr := printer.ListInstalled(); lErr == nil {
+		cfgs, _ := w.st.ListPrinterConfigs()
+		merged := printer.MergeConfig(detected, cfgs)
+		for _, p := range merged {
+			if p.Name == job.PrinterName {
+				printerSupportsColor = p.EffectiveColor
+				break
+			}
+		}
+	}
+
 	engine, err := printer.Print(printer.Request{
-		PrinterName: job.PrinterName,
-		FilePath:    job.StoredPath,
-		FileKind:    job.FileKind,
-		ColorMode:   job.ColorMode,
-		Duplex:      job.DuplexApplied,
-		Copies:      job.Copies,
-		PageRange:   job.PageRange,
-		PaperSize:   job.PaperSize,
-		TotalPages:  job.TotalPages,
+		PrinterName:          job.PrinterName,
+		FilePath:             job.StoredPath,
+		FileKind:             job.FileKind,
+		ColorMode:            job.ColorMode,
+		PrinterSupportsColor: printerSupportsColor,
+		Duplex:               job.DuplexApplied,
+		Copies:               job.Copies,
+		PageRange:            job.PageRange,
+		PaperSize:            job.PaperSize,
+		TotalPages:           job.TotalPages,
 	})
 	if err != nil {
 		log.Printf("[worker] print failed for job %s: %v", job.Code, err)
@@ -144,6 +157,9 @@ func (w *Worker) processJob(jobID int64) {
 			note += " (" + engine + ")"
 		}
 		_ = w.st.UpdateJobStatus(job.ID, "printed", note)
+		if st, sErr := w.st.GetSettings(); sErr == nil && st.AutoMarkPaid {
+			_ = w.st.SetJobPaid(job.ID, true)
+		}
 	}
 	if updated, err := w.st.GetJob(job.ID); err == nil {
 		w.Broadcast(Event{Type: "job_updated", Job: updated})

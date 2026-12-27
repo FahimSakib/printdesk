@@ -494,6 +494,9 @@ func (a *App) handleAdminMarkPrinted(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = a.Store.UpdateJobStatus(id, "printed", "Marked printed by operator")
+	if st, sErr := a.Store.GetSettings(); sErr == nil && st.AutoMarkPaid {
+		_ = a.Store.SetJobPaid(id, true)
+	}
 	updated, _ := a.Store.GetJob(id)
 	a.Worker.Broadcast(jobs.Event{Type: "job_updated", Job: updated})
 	writeJSON(w, 200, updated)

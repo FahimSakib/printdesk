@@ -126,22 +126,23 @@ func TestSaveSettingsApprovalRules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get defaults: %v", err)
 	}
-	if def.AutoMaxSheets != 20 || def.AutoMaxPrice != 100 || def.AutoMaxCopies != 5 || !def.AutoHoldImages {
-		t.Fatalf("unexpected defaults: sheets=%d price=%v copies=%d holdImg=%v",
-			def.AutoMaxSheets, def.AutoMaxPrice, def.AutoMaxCopies, def.AutoHoldImages)
+	if def.AutoMaxSheets != 20 || def.AutoMaxPrice != 100 || def.AutoMaxCopies != 5 || !def.AutoHoldImages || !def.AutoMarkPaid {
+		t.Fatalf("unexpected defaults: sheets=%d price=%v copies=%d holdImg=%v autoPaid=%v",
+			def.AutoMaxSheets, def.AutoMaxPrice, def.AutoMaxCopies, def.AutoHoldImages, def.AutoMarkPaid)
 	}
 
 	def.AutoMaxSheets = 0
 	def.AutoMaxPrice = 0
 	def.AutoMaxCopies = 0
 	def.AutoHoldImages = false
+	def.AutoMarkPaid = false
 	if err := st.SaveSettings(def); err != nil {
 		t.Fatalf("save disabled rules: %v", err)
 	}
 	disabled, _ := st.GetSettings()
-	if disabled.AutoMaxSheets != 0 || disabled.AutoMaxPrice != 0 || disabled.AutoMaxCopies != 0 || disabled.AutoHoldImages {
-		t.Fatalf("expected disabled rules to stay 0/false, got sheets=%d price=%v copies=%d holdImg=%v",
-			disabled.AutoMaxSheets, disabled.AutoMaxPrice, disabled.AutoMaxCopies, disabled.AutoHoldImages)
+	if disabled.AutoMaxSheets != 0 || disabled.AutoMaxPrice != 0 || disabled.AutoMaxCopies != 0 || disabled.AutoHoldImages || disabled.AutoMarkPaid {
+		t.Fatalf("expected disabled rules to stay 0/false, got sheets=%d price=%v copies=%d holdImg=%v autoPaid=%v",
+			disabled.AutoMaxSheets, disabled.AutoMaxPrice, disabled.AutoMaxCopies, disabled.AutoHoldImages, disabled.AutoMarkPaid)
 	}
 
 	disabled.AutoMaxSheets = 35

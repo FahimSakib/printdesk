@@ -779,6 +779,7 @@
     $('setUploadDir').value = s.upload_dir || '';
     $('setMaxMB').value = String(s.max_upload_mb || 50);
     $('setRetention').value = String(s.retention_days || 0);
+    $('setAutoMarkPaid').checked = s.auto_mark_paid !== false;
     $('setAutostart').checked = Boolean(s.autostart_enabled);
     $('setSound').checked = Boolean(s.sound_enabled);
     $('setAutoMaxSheets').value = String(s.auto_max_sheets ?? 20);
@@ -1075,6 +1076,7 @@
       upload_dir: $('setUploadDir').value.trim(),
       max_upload_mb: Number($('setMaxMB').value || 50),
       retention_days: Number($('setRetention').value || 0),
+      auto_mark_paid: $('setAutoMarkPaid').checked,
       autostart_enabled: $('setAutostart').checked,
       sound_enabled: $('setSound').checked,
       auto_max_sheets: Math.max(0, Number($('setAutoMaxSheets').value || 0)),
