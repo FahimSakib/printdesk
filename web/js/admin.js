@@ -2,6 +2,7 @@
   const state = {
     tab: 'queue',
     filter: 'all',
+    search: '',
     settings: null,
     stats: null,
     jobs: [],
@@ -124,6 +125,13 @@
 
     const openCount = state.jobs.filter((j) => ['queued', 'needs_review', 'printing', 'failed'].includes(j.status)).length;
     $('navOpenCount').textContent = String(openCount);
+
+    const revCount = state.jobs.filter((j) => j.status === 'needs_review').length;
+    const revEl = $('filterReviewCount');
+    if (revEl) {
+      revEl.textContent = String(revCount);
+      revEl.hidden = revCount === 0;
+    }
   }
 
   function renderStatsStrip() {
@@ -137,6 +145,7 @@
 
   function tagClass(status) {
     if (status === 'needs_review') return 'tag tag--review';
+    if (status === 'queued') return 'tag tag--queued';
     if (status === 'printing') return 'tag tag--printing';
     if (status === 'printed') return 'tag tag--printed';
     if (status === 'failed') return 'tag tag--failed';
@@ -166,13 +175,19 @@
 
   function renderQueue() {
     const container = $('queueContainer');
-    const filtered = state.filter === 'all' ? state.jobs : state.jobs.filter((j) => j.status === state.filter);
+    const q = (state.search || '').trim().toLowerCase();
+    const filtered = state.jobs.filter((j) => {
+      if (state.filter !== 'all' && j.status !== state.filter) return false;
+      if (!q) return true;
+      const hay = `${j.code} ${j.original_name} ${j.option_name_en || ''} ${j.option_name_bn || ''} ${j.printer_name || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
 
     if (filtered.length === 0) {
       container.innerHTML = `
         <div class="state-box">
-          <div class="state-box__title">${state.filter === 'all' ? 'No print jobs yet' : 'No jobs in this filter'}</div>
-          ${state.filter === 'all' ? 'Share your Public Link or counter QR code so customers can upload files.' : 'Switch back to All to view every job.'}
+          <div class="state-box__title">${q ? 'No matching jobs' : (state.filter === 'all' ? 'No print jobs yet' : 'No jobs in this filter')}</div>
+          ${q ? 'Try a different pickup code or filename.' : (state.filter === 'all' ? 'Share your Public Link or counter QR code so customers can upload files.' : 'Switch back to All to view every job.')}
         </div>`;
       return;
     }
@@ -207,19 +222,26 @@
             <div class="cell-meta">${escapeHtml(pageSummary)}</div>
           </td>
           <td>
-            <button type="button" class="tag ${j.paid ? 'tag--paid' : ''}" data-action="toggle-paid" data-id="${j.id}" data-paid="${j.paid}" style="cursor:pointer;">
-              ${j.paid ? 'Paid' : 'Unpaid'}
+            <button type="button" class="tag ${j.paid ? 'tag--paid' : 'tag--unpaid'}" data-action="toggle-paid" data-id="${j.id}" data-paid="${j.paid}" style="cursor:pointer;">
+              ${j.paid ? '✓ Paid' : 'Unpaid'}
             </button>
           </td>
           <td><span class="${tagClass(j.status)}">${statusLabel(j.status)}</span></td>
           <td>
             <div class="row-actions">
-              ${canAutoPrint ? `<button type="button" class="btn btn--primary btn--sm" data-action="print" data-id="${j.id}">${j.status === 'failed' ? 'Retry' : 'Print'}</button>` : ''}
+              ${(isOffice || j.price_pending) && j.status === 'needs_review'
+                ? `<button type="button" class="btn btn--accent btn--sm" data-action="review-toggle" data-id="${j.id}">Review</button>`
+                : (canAutoPrint ? `<button type="button" class="btn btn--primary btn--sm" data-action="print" data-id="${j.id}">${j.status === 'failed' ? 'Retry' : 'Print'}</button>` : '')}
               <button type="button" class="btn btn--quiet btn--sm" data-action="open" data-id="${j.id}">Open</button>
-              ${(isOffice || j.price_pending) ? `<button type="button" class="btn btn--quiet btn--sm" data-action="review-toggle" data-id="${j.id}">Review</button>` : ''}
-              ${j.status !== 'printed' && j.status !== 'cancelled' ? `<button type="button" class="btn btn--quiet btn--sm" data-action="mark-printed" data-id="${j.id}">Mark done</button>` : ''}
-              ${j.status !== 'cancelled' && j.status !== 'printed' ? `<button type="button" class="btn btn--danger btn--sm" data-action="cancel" data-id="${j.id}">Cancel</button>` : ''}
-              <button type="button" class="btn btn--quiet btn--sm" data-action="delete" data-id="${j.id}">Delete</button>
+              <details class="action-menu">
+                <summary class="action-menu__btn" aria-label="More actions">⋯</summary>
+                <div class="action-menu__pop">
+                  ${(isOffice || j.price_pending) && j.status !== 'needs_review' ? `<button type="button" class="action-menu__item" data-action="review-toggle" data-id="${j.id}">Edit price</button>` : ''}
+                  ${j.status !== 'printed' && j.status !== 'cancelled' ? `<button type="button" class="action-menu__item" data-action="mark-printed" data-id="${j.id}">Mark done</button>` : ''}
+                  ${j.status !== 'cancelled' && j.status !== 'printed' ? `<button type="button" class="action-menu__item action-menu__item--danger" data-action="cancel" data-id="${j.id}">Cancel job</button>` : ''}
+                  <button type="button" class="action-menu__item action-menu__item--danger" data-action="delete" data-id="${j.id}">Delete</button>
+                </div>
+              </details>
             </div>
           </td>
         </tr>
@@ -278,7 +300,21 @@
     `;
 
     container.querySelectorAll('[data-action]').forEach((btn) => {
-      btn.addEventListener('click', () => handleQueueAction(btn.dataset.action, Number(btn.dataset.id), btn.dataset.paid === 'true'));
+      btn.addEventListener('click', () => {
+        const menu = btn.closest('details.action-menu');
+        if (menu) menu.open = false;
+        handleQueueAction(btn.dataset.action, Number(btn.dataset.id), btn.dataset.paid === 'true');
+      });
+    });
+
+    // Keep at most one row action menu open at a time.
+    container.querySelectorAll('details.action-menu').forEach((d) => {
+      d.addEventListener('toggle', () => {
+        if (!d.open) return;
+        container.querySelectorAll('details.action-menu[open]').forEach((other) => {
+          if (other !== d) other.open = false;
+        });
+      });
     });
 
     container.querySelectorAll('[data-review-form]').forEach((form) => {
@@ -528,7 +564,9 @@
     $('openUrlLink').href = n.effective_public_url || n.lan_url;
     $('netModeSelect').value = state.settings.network_mode || 'lan';
     $('netOverrideURL').value = state.settings.public_url_override || '';
-    $('qrImage').src = `/api/admin/qr.png?url=${encodeURIComponent(n.effective_public_url || n.lan_url)}&t=${Date.now()}`;
+    const qrURL = `/api/admin/qr.png?url=${encodeURIComponent(n.effective_public_url || n.lan_url)}&t=${Date.now()}`;
+    $('qrImage').src = qrURL;
+    if ($('qrDownloadLink')) $('qrDownloadLink').href = `/api/admin/qr.png?url=${encodeURIComponent(n.effective_public_url || n.lan_url)}`;
     $('qrCaption').textContent = n.effective_public_url || n.lan_url;
 
     $('tunnelStartBtn').hidden = n.tunnel_running;
@@ -633,6 +671,22 @@
 
   $('refreshQueueBtn').addEventListener('click', loadOverview);
   $('refreshPrintersBtn').addEventListener('click', loadOverview);
+  if ($('queueSearch')) {
+    $('queueSearch').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderQueue();
+    });
+  }
+  if ($('qrPrintBtn')) {
+    $('qrPrintBtn').addEventListener('click', () => {
+      const url = $('activePublicURL').value || '';
+      const qrSrc = $('qrImage').src;
+      const w = window.open('', '_blank', 'width=520,height=640');
+      if (!w) return;
+      w.document.write(`<!doctype html><html><head><title>PrintDesk QR</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px}img{width:280px;height:280px;border:1px solid #222;padding:12px}p{font-size:16px;margin:14px 0;word-break:break-all}</style></head><body><h1>Scan to Print</h1><img src="${qrSrc}" alt="QR code"><p>${escapeHtml(url)}</p><p>স্ক্যান করে ফাইল আপলোড করুন</p><script>window.onload=()=>{window.print();}</script></body></html>`);
+      w.document.close();
+    });
+  }
 
   $('pauseToggleBtn').addEventListener('click', async () => {
     if (!state.settings) return;

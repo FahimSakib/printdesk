@@ -71,7 +71,7 @@
         <div class="filter-bar">
           <div class="filter-tabs" role="group" aria-label="Filter jobs">
             <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="filter-btn" data-filter="needs_review" aria-pressed="false">Needs review</button>
+            <button type="button" class="filter-btn" data-filter="needs_review" aria-pressed="false">Needs review <span class="mini-cnt" id="filterReviewCount" hidden>0</span></button>
             <button type="button" class="filter-btn" data-filter="queued" aria-pressed="false">Queued</button>
             <button type="button" class="filter-btn" data-filter="printing" aria-pressed="false">Printing</button>
             <button type="button" class="filter-btn" data-filter="printed" aria-pressed="false">Printed</button>
@@ -79,8 +79,9 @@
             <button type="button" class="filter-btn" data-filter="cancelled" aria-pressed="false">Cancelled</button>
           </div>
           <div class="row-actions">
-            <span class="cell-meta" id="modeIndicator">Mode: Approval queue</span>
-            <button type="button" class="btn btn--quiet btn--sm" id="refreshQueueBtn">Refresh</button>
+            <input type="search" id="queueSearch" class="queue-search" placeholder="Search #code or file…" aria-label="Search jobs">
+            <span class="cell-meta" id="modeIndicator" style="display:none;">Mode: Approval queue</span>
+            <button type="button" class="btn btn--quiet btn--sm" id="refreshQueueBtn" title="Live updates are active — click to force refresh">Refresh</button>
           </div>
         </div>
 
@@ -220,6 +221,10 @@
               <img id="qrImage" src="/api/admin/qr.png" alt="QR code for public print upload link" width="240" height="240">
             </div>
             <p class="cell-meta" id="qrCaption" style="margin-top: var(--space-sm);"></p>
+            <div class="form-actions" style="justify-content: center; margin-top: var(--space-md);">
+              <a class="btn btn--quiet btn--sm" id="qrDownloadLink" href="/api/admin/qr.png" download="printdesk-qr.png">Download PNG</a>
+              <button type="button" class="btn btn--primary btn--sm" id="qrPrintBtn">Print QR</button>
+            </div>
           </div>
         </div>
       </section>
