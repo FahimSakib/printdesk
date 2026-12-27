@@ -168,35 +168,57 @@ func serveEmbeddedHTML(w http.ResponseWriter, name string) {
 type gzipResponseWriter struct {
 	io.Writer
 	http.ResponseWriter
+	gz          *gzip.Writer
+	wroteHeader bool
+	skip        bool
 }
 
-func (g gzipResponseWriter) Write(b []byte) (int, error) {
-	return g.Writer.Write(b)
+func (g *gzipResponseWriter) WriteHeader(code int) {
+	if g.wroteHeader {
+		return
+	}
+	g.wroteHeader = true
+	if code == http.StatusNoContent || code == http.StatusNotModified || code < 200 {
+		g.skip = true
+		g.ResponseWriter.WriteHeader(code)
+		return
+	}
+	g.Header().Del("Content-Length")
+	g.Header().Add("Vary", "Accept-Encoding")
+	g.Header().Set("Content-Encoding", "gzip")
+	g.ResponseWriter.WriteHeader(code)
+}
+
+func (g *gzipResponseWriter) Write(b []byte) (int, error) {
+	if !g.wroteHeader {
+		g.WriteHeader(http.StatusOK)
+	}
+	if g.skip {
+		return g.ResponseWriter.Write(b)
+	}
+	return g.gz.Write(b)
 }
 
 func gzipMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Never buffer SSE streams or binary/QR/upload endpoints.
-		if r.URL.Path == "/api/admin/events" ||
+		if r.Method != http.MethodGet ||
+			r.URL.Path == "/api/admin/events" ||
 			r.URL.Path == "/api/admin/qr.png" ||
-			!strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") ||
-			r.Method == http.MethodHead {
+			!strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if r.Method != http.MethodGet {
-			next.ServeHTTP(w, r)
-			return
-		}
-		w.Header().Add("Vary", "Accept-Encoding")
-		w.Header().Set("Content-Encoding", "gzip")
 		gz, err := gzip.NewWriterLevel(w, gzip.BestSpeed)
 		if err != nil {
 			next.ServeHTTP(w, r)
 			return
 		}
-		defer gz.Close()
-		next.ServeHTTP(gzipResponseWriter{Writer: gz, ResponseWriter: w}, r)
+		gw := &gzipResponseWriter{ResponseWriter: w, gz: gz}
+		next.ServeHTTP(gw, r)
+		if gw.wroteHeader && !gw.skip {
+			_ = gz.Close()
+		}
 	})
 }
 
