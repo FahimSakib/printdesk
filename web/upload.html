@@ -81,9 +81,11 @@
               <div class="dropzone" id="dropzone">
                 <input id="fileInput" class="dropzone__input" type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.odt,.ods,.odp,.txt,.csv">
-                <svg class="ico ico--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                <span class="dropzone__title" id="dropTitle">ফাইল টেনে আনুন অথবা ট্যাপ করে বাছুন</span>
-                <span class="dropzone__hint" id="dropHint">সমর্থিত: PDF, JPG, PNG, WebP, DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT</span>
+                <span class="dropzone__cta" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span id="dropTitle">ফাইল বাছুন</span>
+                </span>
+                <span class="dropzone__hint" id="dropHint">PDF, ছবি, DOC, XLS, PPT, TXT</span>
                 <span class="dropzone__hint mono" id="maxSizeHint"></span>
               </div>
               <div id="selectedFileBox" class="selected-file" hidden>
