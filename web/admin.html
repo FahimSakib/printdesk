@@ -289,6 +289,20 @@
           <div class="form-panel">
             <h2 style="margin-bottom: var(--space-md);">Print statistics (SQLite)</h2>
             <div id="statsTableWrap"></div>
+
+            <div style="margin-top: var(--space-xl); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule);">
+              <h2 style="margin-bottom: var(--space-xs);">App updates (GitHub Releases)</h2>
+              <p class="cell-meta" style="margin-bottom: var(--space-sm);">Current version: <span class="mono" id="updCurrentVer">0.0.0-dev</span></p>
+              <label class="check-row" style="margin-bottom: var(--space-sm);">
+                <input type="checkbox" id="updIncludeBeta" checked> Include beta releases (0.0.x)
+              </label>
+              <div class="form-actions">
+                <button type="button" class="btn btn--quiet btn--sm" id="updCheckBtn">Check for updates</button>
+                <button type="button" class="btn btn--primary btn--sm" id="updApplyBtn" hidden>Download &amp; restart</button>
+              </div>
+              <p class="field__hint" id="updStatusMsg" role="status" style="margin-top: var(--space-xs);"></p>
+              <p class="cell-meta" id="updNotes" style="margin-top: var(--space-xs); white-space: pre-wrap;" hidden></p>
+            </div>
           </div>
         </div>
       </section>

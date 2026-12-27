@@ -841,6 +841,54 @@
     }
   });
 
+  if ($('updCheckBtn')) {
+    $('updCheckBtn').addEventListener('click', async () => {
+      const incBeta = $('updIncludeBeta').checked;
+      $('updStatusMsg').textContent = 'Checking GitHub Releases…';
+      $('updApplyBtn').hidden = true;
+      $('updNotes').hidden = true;
+      try {
+        const res = await api(`/api/admin/update/check?prerelease=${incBeta ? '1' : '0'}`);
+        $('updCurrentVer').textContent = res.current_version || '0.0.0-dev';
+        if (res.update_available) {
+          const kind = res.is_prerelease ? ' (beta)' : '';
+          $('updStatusMsg').textContent = `Update available: ${res.latest_version}${kind}${res.has_checksum ? '' : ' (missing checksums.txt)'}`;
+          $('updApplyBtn').hidden = !res.has_checksum;
+          if (res.notes) {
+            $('updNotes').textContent = res.notes;
+            $('updNotes').hidden = false;
+          }
+        } else if (res.latest_version) {
+          $('updStatusMsg').textContent = `Up to date (latest release: ${res.latest_version}).`;
+        } else {
+          $('updStatusMsg').textContent = 'No releases published yet.';
+        }
+      } catch (err) {
+        $('updStatusMsg').textContent = err.message;
+      }
+    });
+  }
+
+  if ($('updApplyBtn')) {
+    $('updApplyBtn').addEventListener('click', async () => {
+      if (!confirm('Download update, verify SHA256, and restart PrintDesk now? Wait until active prints finish.')) return;
+      const incBeta = $('updIncludeBeta').checked;
+      $('updApplyBtn').disabled = true;
+      $('updStatusMsg').textContent = 'Downloading and verifying update…';
+      try {
+        const res = await api('/api/admin/update/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ include_prerelease: incBeta }),
+        });
+        $('updStatusMsg').textContent = `Updated to ${res.latest_version}. Restarting PrintDesk… reload in a few seconds.`;
+      } catch (err) {
+        $('updStatusMsg').textContent = err.message;
+        $('updApplyBtn').disabled = false;
+      }
+    });
+  }
+
   loadOverview();
   connectEvents();
 })();
