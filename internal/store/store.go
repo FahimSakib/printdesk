@@ -31,8 +31,12 @@ type Settings struct {
 	NetworkMode       string `json:"network_mode"` // "lan" | "tunnel" | "tailscale" | "port_forward"
 	PublicURLOverride string `json:"public_url_override"`
 	TailscaleHostname string `json:"tailscale_hostname"`
-	AutostartEnabled  bool   `json:"autostart_enabled"`
-	DefaultLang       string `json:"default_lang"` // "bn" | "en"
+	AutostartEnabled  bool    `json:"autostart_enabled"`
+	DefaultLang       string  `json:"default_lang"` // "bn" | "en"
+	AutoMaxSheets     int     `json:"auto_max_sheets"`
+	AutoMaxPrice      float64 `json:"auto_max_price"`
+	AutoMaxCopies     int     `json:"auto_max_copies"`
+	AutoHoldImages    bool    `json:"auto_hold_images"`
 }
 
 // PrinterConfig stores optional manual capability overrides for an installed printer.
@@ -271,6 +275,10 @@ CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
 		"tailscale_hostname":  "printdesk",
 		"autostart_enabled":   "0",
 		"default_lang":        "bn",
+		"auto_max_sheets":     "20",
+		"auto_max_price":      "100",
+		"auto_max_copies":     "5",
+		"auto_hold_images":    "1",
 	}
 	for k, v := range defaults {
 		if _, err := s.db.Exec(`INSERT OR IGNORE INTO settings(key, value) VALUES(?, ?)`, k, v); err != nil {
@@ -381,8 +389,18 @@ func (s *Store) GetSettings() (Settings, error) {
 	}
 
 	parseInt := func(k string, fallback int) int {
-		if n, err := strconv.Atoi(m[k]); err == nil {
-			return n
+		if raw, ok := m[k]; ok && raw != "" {
+			if n, err := strconv.Atoi(raw); err == nil {
+				return n
+			}
+		}
+		return fallback
+	}
+	parseFloat := func(k string, fallback float64) float64 {
+		if raw, ok := m[k]; ok && raw != "" {
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				return f
+			}
 		}
 		return fallback
 	}
@@ -404,6 +422,10 @@ func (s *Store) GetSettings() (Settings, error) {
 		TailscaleHostname: m["tailscale_hostname"],
 		AutostartEnabled:  m["autostart_enabled"] == "1",
 		DefaultLang:       m["default_lang"],
+		AutoMaxSheets:     parseInt("auto_max_sheets", 20),
+		AutoMaxPrice:      parseFloat("auto_max_price", 100),
+		AutoMaxCopies:     parseInt("auto_max_copies", 5),
+		AutoHoldImages:    m["auto_hold_images"] != "0",
 	}, nil
 }
 
@@ -426,6 +448,15 @@ func (s *Store) SaveSettings(st Settings) error {
 	}
 	if st.RetentionDays < 0 {
 		st.RetentionDays = 0
+	}
+	if st.AutoMaxSheets < 0 {
+		st.AutoMaxSheets = 0
+	}
+	if st.AutoMaxPrice < 0 {
+		st.AutoMaxPrice = 0
+	}
+	if st.AutoMaxCopies < 0 {
+		st.AutoMaxCopies = 0
 	}
 	if st.PriceUnit == "" {
 		st.PriceUnit = "৳"
@@ -453,6 +484,10 @@ func (s *Store) SaveSettings(st Settings) error {
 		"tailscale_hostname":  strings.TrimSpace(st.TailscaleHostname),
 		"autostart_enabled":   strconv.Itoa(boolToInt(st.AutostartEnabled)),
 		"default_lang":        st.DefaultLang,
+		"auto_max_sheets":     strconv.Itoa(st.AutoMaxSheets),
+		"auto_max_price":      strconv.FormatFloat(st.AutoMaxPrice, 'f', -1, 64),
+		"auto_max_copies":     strconv.Itoa(st.AutoMaxCopies),
+		"auto_hold_images":    strconv.Itoa(boolToInt(st.AutoHoldImages)),
 	}
 
 	tx, err := s.db.Begin()

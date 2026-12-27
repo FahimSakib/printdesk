@@ -290,9 +290,14 @@ func (a *App) handlePublicUpload(w http.ResponseWriter, r *http.Request) {
 		status = "needs_review"
 		note = info.ReasonEN
 	} else if st.GlobalMode == "auto" && opt.AutoPrint && info.AutoPrintable {
-		status = "queued"
-		note = "Auto-print queued"
-		shouldAutoPrint = true
+		if reasons := autoApprovalReasons(st, info.Kind, copies, quote.TotalSheets, quote.TotalPrice); len(reasons) > 0 {
+			status = "needs_review"
+			note = "Held for approval: " + strings.Join(reasons, ", ")
+		} else {
+			status = "queued"
+			note = "Auto-print queued"
+			shouldAutoPrint = true
+		}
 	} else {
 		status = "queued"
 		note = "Waiting for operator approval"
@@ -880,4 +885,25 @@ func (a *App) handleAdminUpdateApply(w http.ResponseWriter, r *http.Request) {
 			a.OnRestart()
 		}()
 	}
+}
+
+func autoApprovalReasons(st store.Settings, kind docinfo.Kind, copies, totalSheets int, totalPrice float64) []string {
+	var reasons []string
+	if st.AutoHoldImages && kind == docinfo.KindImage {
+		reasons = append(reasons, "image requires approval")
+	}
+	if st.AutoMaxSheets > 0 && totalSheets > st.AutoMaxSheets {
+		reasons = append(reasons, fmt.Sprintf("%d sheets > %d max", totalSheets, st.AutoMaxSheets))
+	}
+	if st.AutoMaxPrice > 0 && totalPrice > st.AutoMaxPrice {
+		unit := st.PriceUnit
+		if unit == "" {
+			unit = "৳"
+		}
+		reasons = append(reasons, fmt.Sprintf("%s%.0f > %s%.0f max", unit, totalPrice, unit, st.AutoMaxPrice))
+	}
+	if st.AutoMaxCopies > 0 && copies > st.AutoMaxCopies {
+		reasons = append(reasons, fmt.Sprintf("%d copies > %d max", copies, st.AutoMaxCopies))
+	}
+	return reasons
 }

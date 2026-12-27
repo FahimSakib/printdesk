@@ -113,3 +113,47 @@ func TestManualReviewClearsNeedsReviewAndCodesDoNotReuse(t *testing.T) {
 		t.Fatalf("expected unique code after delete, both were %s", j2.Code)
 	}
 }
+
+func TestSaveSettingsApprovalRules(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(filepath.Join(dir, "test.sqlite"), filepath.Join(dir, "uploads"))
+	if err != nil {
+		t.Fatalf("open failed: %v", err)
+	}
+	defer st.Close()
+
+	def, err := st.GetSettings()
+	if err != nil {
+		t.Fatalf("get defaults: %v", err)
+	}
+	if def.AutoMaxSheets != 20 || def.AutoMaxPrice != 100 || def.AutoMaxCopies != 5 || !def.AutoHoldImages {
+		t.Fatalf("unexpected defaults: sheets=%d price=%v copies=%d holdImg=%v",
+			def.AutoMaxSheets, def.AutoMaxPrice, def.AutoMaxCopies, def.AutoHoldImages)
+	}
+
+	def.AutoMaxSheets = 0
+	def.AutoMaxPrice = 0
+	def.AutoMaxCopies = 0
+	def.AutoHoldImages = false
+	if err := st.SaveSettings(def); err != nil {
+		t.Fatalf("save disabled rules: %v", err)
+	}
+	disabled, _ := st.GetSettings()
+	if disabled.AutoMaxSheets != 0 || disabled.AutoMaxPrice != 0 || disabled.AutoMaxCopies != 0 || disabled.AutoHoldImages {
+		t.Fatalf("expected disabled rules to stay 0/false, got sheets=%d price=%v copies=%d holdImg=%v",
+			disabled.AutoMaxSheets, disabled.AutoMaxPrice, disabled.AutoMaxCopies, disabled.AutoHoldImages)
+	}
+
+	disabled.AutoMaxSheets = 35
+	disabled.AutoMaxPrice = 150.5
+	disabled.AutoMaxCopies = 10
+	disabled.AutoHoldImages = true
+	if err := st.SaveSettings(disabled); err != nil {
+		t.Fatalf("save custom rules: %v", err)
+	}
+	custom, _ := st.GetSettings()
+	if custom.AutoMaxSheets != 35 || custom.AutoMaxPrice != 150.5 || custom.AutoMaxCopies != 10 || !custom.AutoHoldImages {
+		t.Fatalf("unexpected custom rules: sheets=%d price=%v copies=%d holdImg=%v",
+			custom.AutoMaxSheets, custom.AutoMaxPrice, custom.AutoMaxCopies, custom.AutoHoldImages)
+	}
+}
