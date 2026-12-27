@@ -4,6 +4,7 @@ package printer
 
 import (
 	"fmt"
+	"log"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -127,35 +128,47 @@ func ListInstalled() ([]Info, error) {
 	return out, nil
 }
 
-// Print dispatches a PDF or image job directly to the selected installed Windows printer
-// using Windows' built-in .NET System.Drawing.Printing and Windows.Data.Pdf APIs (no extra installs).
-func Print(req Request) error {
+// Print dispatches a PDF or image job directly to the selected installed Windows printer.
+// PDFs use PDFium (fast vector GDI/EMF) when pdfium.dll is present, falling back cleanly to PowerShell.
+// Returns the name of the engine actually used ("PDFium", "PowerShell fallback", or "PowerShell").
+func Print(req Request) (string, error) {
 	absPath, err := filepath.Abs(req.FilePath)
 	if err != nil {
-		return err
+		return "", err
 	}
 	copies := req.Copies
 	if copies < 1 {
 		copies = 1
 	}
+	req.FilePath = absPath
+	req.Copies = copies
 
+	engine := "PowerShell"
 	var script string
 	switch req.FileKind {
 	case "image":
 		script = buildImagePrintScript(absPath, req.PrinterName, req.ColorMode == "color", req.Duplex, copies)
 	case "pdf":
+		if dllPath, ok := FindPDFiumDLL(); ok {
+			if pdfErr := printPDFWithPDFium(dllPath, req); pdfErr == nil {
+				return "PDFium", nil
+			} else {
+				log.Printf("[printer] PDFium failed, falling back to PowerShell: %v", pdfErr)
+			}
+		}
+		engine = "PowerShell fallback"
 		script = buildPDFPrintScript(absPath, req.PrinterName, req.ColorMode == "color", req.Duplex, copies, req.PageRange)
 	default:
-		return fmt.Errorf("file kind %q requires manual review and cannot auto-print", req.FileKind)
+		return "", fmt.Errorf("file kind %q requires manual review and cannot auto-print", req.FileKind)
 	}
 
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("windows print failed: %v (%s)", err, strings.TrimSpace(string(out)))
+		return engine, fmt.Errorf("windows print failed: %v (%s)", err, strings.TrimSpace(string(out)))
 	}
-	return nil
+	return engine, nil
 }
 
 // OpenFile opens a file in the user's default installed Windows application (used for Office review docs).

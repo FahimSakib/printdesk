@@ -15,6 +15,7 @@ import (
 	"printdesk/internal/jobs"
 	"printdesk/internal/network"
 	"printdesk/internal/platform"
+	"printdesk/internal/printer"
 	"printdesk/internal/server"
 	"printdesk/internal/store"
 )
@@ -40,6 +41,7 @@ func main() {
 
 	dbPath := filepath.Join(baseDir, "printdesk.sqlite")
 	defaultUploads := filepath.Join(baseDir, "uploads")
+	printer.ConfigureToolsDir(filepath.Join(baseDir, "tools"))
 
 	st, err := store.Open(dbPath, defaultUploads)
 	if err != nil {

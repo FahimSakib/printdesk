@@ -124,7 +124,7 @@ func (w *Worker) processJob(jobID int64) {
 		w.Broadcast(Event{Type: "job_updated", Job: updated})
 	}
 
-	err = printer.Print(printer.Request{
+	engine, err := printer.Print(printer.Request{
 		PrinterName: job.PrinterName,
 		FilePath:    job.StoredPath,
 		FileKind:    job.FileKind,
@@ -139,7 +139,11 @@ func (w *Worker) processJob(jobID int64) {
 		log.Printf("[worker] print failed for job %s: %v", job.Code, err)
 		_ = w.st.UpdateJobStatus(job.ID, "failed", err.Error())
 	} else {
-		_ = w.st.UpdateJobStatus(job.ID, "printed", "Printed on "+job.PrinterName)
+		note := "Printed on " + job.PrinterName
+		if engine != "" {
+			note += " (" + engine + ")"
+		}
+		_ = w.st.UpdateJobStatus(job.ID, "printed", note)
 	}
 	if updated, err := w.st.GetJob(job.ID); err == nil {
 		w.Broadcast(Event{Type: "job_updated", Job: updated})

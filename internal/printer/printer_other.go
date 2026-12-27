@@ -65,11 +65,11 @@ func ListInstalled() ([]Info, error) {
 }
 
 // Print simulates spooling on non-Windows review builds so the Admin queue & workflow can be previewed cleanly.
-func Print(req Request) error {
+func Print(req Request) (string, error) {
 	log.Printf("[preview-print] printer=%q color=%s duplex=%v copies=%d range=%q file=%q",
 		req.PrinterName, req.ColorMode, req.Duplex, req.Copies, req.PageRange, req.FilePath)
 	time.Sleep(450 * time.Millisecond)
-	return nil
+	return "Preview", nil
 }
 
 // OpenFile opens a file with xdg-open on Linux for manual review preview.
