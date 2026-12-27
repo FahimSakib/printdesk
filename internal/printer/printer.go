@@ -21,15 +21,16 @@ type Info struct {
 
 // Request describes a single print job dispatched to an installed printer.
 type Request struct {
-	PrinterName string
-	FilePath    string
-	FileKind    string // "pdf" | "image"
-	ColorMode   string // "bw" | "color"
-	Duplex      bool
-	Copies      int
-	PageRange   string // "" means all pages, or "1-3, 5"
-	PaperSize   string
-	TotalPages  int
+	PrinterName          string
+	FilePath             string
+	FileKind             string // "pdf" | "image"
+	ColorMode            string // "bw" | "color"
+	PrinterSupportsColor bool   // true when the target printer is color-capable
+	Duplex               bool
+	Copies               int
+	PageRange            string // "" means all pages, or "1-3, 5"
+	PaperSize            string
+	TotalPages           int
 }
 
 // MergeConfig applies stored admin capability overrides onto detected OS printer metadata.

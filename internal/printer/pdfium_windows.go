@@ -39,6 +39,12 @@ const (
 	// GetDeviceCaps indices.
 	gdiHorzRes = 8
 	gdiVertRes = 10
+
+	// PDFium bitmap formats & GDI DIB constants.
+	fpdfBitmapBGRx = 3
+	biRGB          = 0
+	dibRGBColors   = 0
+	srcCopy        = 0x00CC0020
 )
 
 var (
@@ -54,6 +60,7 @@ var (
 	procStartPage            = modGdi32.NewProc("StartPage")
 	procEndPage              = modGdi32.NewProc("EndPage")
 	procGetDeviceCaps        = modGdi32.NewProc("GetDeviceCaps")
+	procStretchDIBits        = modGdi32.NewProc("StretchDIBits")
 
 	pdfiumMu     sync.Mutex
 	pdfiumLoaded bool
@@ -67,7 +74,25 @@ var (
 	fnRenderPage *syscall.LazyProc
 	fnClosePage  *syscall.LazyProc
 	fnCloseDoc   *syscall.LazyProc
+	fnBmpCreate  *syscall.LazyProc
+	fnBmpFill    *syscall.LazyProc
+	fnRenderBmp  *syscall.LazyProc
+	fnBmpDestroy *syscall.LazyProc
 )
+
+type bitmapInfoHeader struct {
+	biSize          uint32
+	biWidth         int32
+	biHeight        int32
+	biPlanes        uint16
+	biBitCount      uint16
+	biCompression   uint32
+	biSizeImage     uint32
+	biXPelsPerMeter int32
+	biYPelsPerMeter int32
+	biClrUsed       uint32
+	biClrImportant  uint32
+}
 
 type docInfoW struct {
 	cbSize       int32
@@ -131,7 +156,11 @@ func ensurePDFiumLoaded(dllPath string) error {
 	renderPg := dll.NewProc("FPDF_RenderPage")
 	closePg := dll.NewProc("FPDF_ClosePage")
 	closeDoc := dll.NewProc("FPDF_CloseDocument")
-	for _, p := range []*syscall.LazyProc{initLib, loadMem, getCnt, getSz, loadPg, renderPg, closePg, closeDoc} {
+	bmpCreate := dll.NewProc("FPDFBitmap_CreateEx")
+	bmpFill := dll.NewProc("FPDFBitmap_FillRect")
+	renderBmp := dll.NewProc("FPDF_RenderPageBitmap")
+	bmpDestroy := dll.NewProc("FPDFBitmap_Destroy")
+	for _, p := range []*syscall.LazyProc{initLib, loadMem, getCnt, getSz, loadPg, renderPg, closePg, closeDoc, bmpCreate, bmpFill, renderBmp, bmpDestroy} {
 		if err := p.Find(); err != nil {
 			return fmt.Errorf("missing export in pdfium.dll: %w", err)
 		}
@@ -147,6 +176,10 @@ func ensurePDFiumLoaded(dllPath string) error {
 	fnRenderPage = renderPg
 	fnClosePage = closePg
 	fnCloseDoc = closeDoc
+	fnBmpCreate = bmpCreate
+	fnBmpFill = bmpFill
+	fnRenderBmp = renderBmp
+	fnBmpDestroy = bmpDestroy
 	pdfiumPath = dllPath
 	pdfiumLoaded = true
 	return nil
@@ -292,6 +325,10 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 	if req.ColorMode != "color" {
 		flags |= fpdfGrayscale
 	}
+	// On color-capable printers, many consumer drivers (e.g. inkjet) ignore dmColor=MONOCHROME
+	// and PDFium's FPDF_GRAYSCALE flag does not convert vector GDI calls. Rasterize via PDFium's
+	// C++ bitmap renderer and force R==G==B per pixel so color ink cannot leak.
+	forceGrayBitmap := req.ColorMode != "color" && req.PrinterSupportsColor
 
 	for _, pNum := range pages {
 		idx := int32(pNum - 1)
@@ -316,7 +353,14 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 			fnClosePage.Call(pg)
 			return fmt.Errorf("StartPage failed on page %d: %w", pNum, spErr)
 		}
-		fnRenderPage.Call(hdc, pg, uintptr(startX), uintptr(startY), uintptr(drawW), uintptr(drawH), 0, flags)
+		if forceGrayBitmap {
+			if bErr := renderPageGrayscaleBitmap(hdc, pg, pw, ph, startX, startY, drawW, drawH); bErr != nil {
+				fnClosePage.Call(pg)
+				return bErr
+			}
+		} else {
+			fnRenderPage.Call(hdc, pg, uintptr(startX), uintptr(startY), uintptr(drawW), uintptr(drawH), 0, flags)
+		}
 		fnClosePage.Call(pg)
 		if ep, _, epErr := procEndPage.Call(hdc); int32(ep) <= 0 {
 			return fmt.Errorf("EndPage failed on page %d: %w", pNum, epErr)
@@ -328,5 +372,82 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 	}
 	aborted = false
 	runtime.KeepAlive(devModeBuf)
+	return nil
+}
+
+func renderPageGrayscaleBitmap(hdc, pg uintptr, pw, ph float64, startX, startY, drawW, drawH int32) error {
+	// Target 300 DPI (PDF points are 1/72 inch), capped at 16M pixels (~64 MB) for huge posters.
+	dpi := 300.0
+	bmpW := int(math.Round(pw * dpi / 72.0))
+	bmpH := int(math.Round(ph * dpi / 72.0))
+	if bmpW < 1 {
+		bmpW = 1
+	}
+	if bmpH < 1 {
+		bmpH = 1
+	}
+	const maxPixels = 16_000_000
+	if bmpW*bmpH > maxPixels {
+		shrink := math.Sqrt(float64(maxPixels) / float64(bmpW*bmpH))
+		bmpW = int(math.Max(1, math.Floor(float64(bmpW)*shrink)))
+		bmpH = int(math.Max(1, math.Floor(float64(bmpH)*shrink)))
+	}
+
+	stride := bmpW * 4
+	pixels := make([]byte, stride*bmpH)
+	bmp, _, _ := fnBmpCreate.Call(
+		uintptr(bmpW),
+		uintptr(bmpH),
+		fpdfBitmapBGRx,
+		uintptr(unsafe.Pointer(&pixels[0])),
+		uintptr(stride),
+	)
+	if bmp == 0 {
+		return fmt.Errorf("FPDFBitmap_CreateEx failed for %dx%d", bmpW, bmpH)
+	}
+	fnBmpFill.Call(bmp, 0, 0, uintptr(bmpW), uintptr(bmpH), 0xFFFFFFFF)
+	fnRenderBmp.Call(bmp, pg, 0, 0, uintptr(bmpW), uintptr(bmpH), 0, fpdfPrinting|fpdfAnnot|fpdfGrayscale)
+	fnBmpDestroy.Call(bmp)
+
+	// Enforce exact neutral grayscale (R == G == B) so color drivers never mix color ink.
+	for i := 0; i < len(pixels); i += 4 {
+		b := uint32(pixels[i])
+		g := uint32(pixels[i+1])
+		r := uint32(pixels[i+2])
+		y := byte((77*r + 150*g + 29*b) >> 8)
+		pixels[i] = y
+		pixels[i+1] = y
+		pixels[i+2] = y
+		pixels[i+3] = 0xFF
+	}
+
+	bih := bitmapInfoHeader{
+		biSize:        uint32(unsafe.Sizeof(bitmapInfoHeader{})),
+		biWidth:       int32(bmpW),
+		biHeight:      -int32(bmpH), // negative = top-down DIB
+		biPlanes:      1,
+		biBitCount:    32,
+		biCompression: biRGB,
+	}
+	res, _, callErr := procStretchDIBits.Call(
+		hdc,
+		uintptr(startX),
+		uintptr(startY),
+		uintptr(drawW),
+		uintptr(drawH),
+		0,
+		0,
+		uintptr(bmpW),
+		uintptr(bmpH),
+		uintptr(unsafe.Pointer(&pixels[0])),
+		uintptr(unsafe.Pointer(&bih)),
+		dibRGBColors,
+		srcCopy,
+	)
+	runtime.KeepAlive(pixels)
+	runtime.KeepAlive(bih)
+	if int32(res) <= 0 {
+		return fmt.Errorf("StretchDIBits failed: %w", callErr)
+	}
 	return nil
 }
