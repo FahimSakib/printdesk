@@ -780,7 +780,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-md);
   min-height: 92px;
   padding: var(--space-md) var(--space-lg);
@@ -844,28 +844,6 @@
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--color-ink);
-}
-
-.dropzone__cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0 var(--space-md);
-  flex-shrink: 0;
-  border: var(--rule-hair) solid var(--color-ink);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.dropzone:hover .dropzone__cta,
-.dropzone.is-drag .dropzone__cta {
-  background: var(--color-ink);
-  color: var(--color-paper);
 }
 
 .dropzone__hint {
@@ -950,6 +928,28 @@
 .option-row:focus-within {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
+}
+
+.option-row__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.option-row__icon {
+  width: 24px;
+  height: 24px;
+  margin-top: var(--space-3xs);
+  flex-shrink: 0;
+  color: var(--color-ink);
+}
+
+.option-row__price-sub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2xs);
 }
 
 .option-row__name {

@@ -101,7 +101,6 @@
     $('stepFileLabel').textContent = t('stepFile');
     $('dropTitle').textContent = t('dropTitle');
     $('dropHint').textContent = t('dropHint');
-    if ($('dropCta')) $('dropCta').textContent = t('dropCta');
     $('removeFileBtn').textContent = t('removeFile');
     $('stepOptionLabel').textContent = t('stepOption');
     $('stepSettingsLabel').textContent = t('stepSettings');
@@ -160,15 +159,24 @@
 
     list.innerHTML = state.config.options.map((o) => {
       const selected = o.id === state.selectedOptionId;
+      const modeIcon = o.color_mode === 'color'
+        ? `<svg class="option-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8.5" r="4.5" fill="var(--color-accent)" fill-opacity="0.22"/><circle cx="8.8" cy="14" r="4.5" fill="var(--color-warning)" fill-opacity="0.28"/><circle cx="15.2" cy="14" r="4.5" fill="var(--color-success)" fill-opacity="0.24"/></svg>`
+        : `<svg class="option-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>`;
+      const duplexIcon = o.supports_duplex
+        ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="10" height="13"/><path d="M9 20h9V8"/></svg>`
+        : '';
       const duplexSub = o.supports_duplex
-        ? `${t('duplexRateLabel')}: ${formatMoney(o.price_duplex)}`
+        ? `${duplexIcon}<span>${t('duplexRateLabel')}: ${formatMoney(o.price_duplex)}</span>`
         : t('duplexUnsupportedLabel');
       return `
         <label class="option-row ${selected ? 'is-selected' : ''}">
           <input type="radio" name="print_option" value="${o.id}" ${selected ? 'checked' : ''}>
-          <div>
-            <div class="option-row__name">${escapeHtml(optName(o))}</div>
-            ${optDesc(o) ? `<div class="option-row__desc">${escapeHtml(optDesc(o))}</div>` : ''}
+          <div class="option-row__lead">
+            ${modeIcon}
+            <div>
+              <div class="option-row__name">${escapeHtml(optName(o))}</div>
+              ${optDesc(o) ? `<div class="option-row__desc">${escapeHtml(optDesc(o))}</div>` : ''}
+            </div>
           </div>
           <div class="option-row__price">
             ${formatMoney(o.price_single)} / ${t('singleRateLabel')}
