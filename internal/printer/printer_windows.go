@@ -206,13 +206,10 @@ $doc.add_PrintPage({
   $y = $b.Y + [int](($b.Height - $h) / 2)
   $attr = New-Object System.Drawing.Imaging.ImageAttributes
   if (-not %s) {
-    $cm = New-Object System.Drawing.Imaging.ColorMatrix (,@(
-      @(0.3, 0.3, 0.3, 0, 0),
-      @(0.59, 0.59, 0.59, 0, 0),
-      @(0.11, 0.11, 0.11, 0, 0),
-      @(0, 0, 0, 1, 0),
-      @(0, 0, 0, 0, 1)
-    ))
+    $cm = New-Object System.Drawing.Imaging.ColorMatrix
+    $cm.Matrix00 = 0.3;  $cm.Matrix01 = 0.3;  $cm.Matrix02 = 0.3
+    $cm.Matrix10 = 0.59; $cm.Matrix11 = 0.59; $cm.Matrix12 = 0.59
+    $cm.Matrix20 = 0.11; $cm.Matrix21 = 0.11; $cm.Matrix22 = 0.11
     $attr.SetColorMatrix($cm)
   }
   $dest = New-Object System.Drawing.Rectangle $x, $y, $w, $h
@@ -241,13 +238,13 @@ $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-O
 function Await($WinRtTask, $ResultType) {
   $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
   $netTask = $asTask.Invoke($null, @($WinRtTask))
-  $netTask.Wait(-1) | Out-Null
+  if (-not $netTask.Wait(60000)) { throw 'Timed out opening or reading PDF.' }
   return $netTask.Result
 }
 function AwaitAction($WinRtAction) {
   $m = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
   $netTask = $m.Invoke($null, @($WinRtAction))
-  $netTask.Wait(-1) | Out-Null
+  if (-not $netTask.Wait(60000)) { throw 'Timed out rendering PDF page.' }
 }
 [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null
 [Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime] | Out-Null
@@ -299,13 +296,10 @@ $doc.add_PrintPage({
   $y = $b.Y + [int](($b.Height - $h) / 2)
   $attr = New-Object System.Drawing.Imaging.ImageAttributes
   if (-not %s) {
-    $cm = New-Object System.Drawing.Imaging.ColorMatrix (,@(
-      @(0.3, 0.3, 0.3, 0, 0),
-      @(0.59, 0.59, 0.59, 0, 0),
-      @(0.11, 0.11, 0.11, 0, 0),
-      @(0, 0, 0, 1, 0),
-      @(0, 0, 0, 0, 1)
-    ))
+    $cm = New-Object System.Drawing.Imaging.ColorMatrix
+    $cm.Matrix00 = 0.3;  $cm.Matrix01 = 0.3;  $cm.Matrix02 = 0.3
+    $cm.Matrix10 = 0.59; $cm.Matrix11 = 0.59; $cm.Matrix12 = 0.59
+    $cm.Matrix20 = 0.11; $cm.Matrix21 = 0.11; $cm.Matrix22 = 0.11
     $attr.SetColorMatrix($cm)
   }
   $dest = New-Object System.Drawing.Rectangle $x, $y, $w, $h
