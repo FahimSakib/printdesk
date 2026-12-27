@@ -59,7 +59,10 @@
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn--primary" id="reuploadBtn">আরেকটি ফাইল আপলোড করুন</button>
-          <button type="button" class="btn btn--quiet" id="refreshOneBtn">অবস্থা রিফ্রেশ</button>
+          <button type="button" class="btn btn--quiet btn--icon" id="refreshOneBtn">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span id="refreshOneText">রিফ্রেশ</span>
+          </button>
         </div>
       </section>
 
@@ -78,6 +81,7 @@
               <div class="dropzone" id="dropzone">
                 <input id="fileInput" class="dropzone__input" type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.odt,.ods,.odp,.txt,.csv">
+                <svg class="ico ico--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span class="dropzone__title" id="dropTitle">ফাইল টেনে আনুন অথবা ট্যাপ করে বাছুন</span>
                 <span class="dropzone__hint" id="dropHint">সমর্থিত: PDF, JPG, PNG, WebP, DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT</span>
                 <span class="dropzone__hint mono" id="maxSizeHint"></span>
@@ -114,22 +118,33 @@
 
               <div id="duplexUnsupportedBanner" class="notice" hidden style="margin-bottom: var(--space-md);"></div>
 
-              <div class="controls-grid">
-                <div class="field">
-                  <label class="field__label" id="copiesLabel" for="copiesInput">কপি সংখ্যা</label>
-                  <div class="stepper">
-                    <button type="button" class="stepper__btn" id="copiesDec" aria-label="Decrease copies">−</button>
-                    <input id="copiesInput" class="stepper__input" type="number" min="1" max="500" value="1">
-                    <button type="button" class="stepper__btn" id="copiesInc" aria-label="Increase copies">+</button>
+              <details class="adv-options" id="advOptionsDetails">
+                <summary class="adv-options__summary">
+                  <span class="adv-options__summary-left">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--color-paper)"/><circle cx="15" cy="12" r="2" fill="var(--color-paper)"/><circle cx="10" cy="18" r="2" fill="var(--color-paper)"/></svg>
+                    <span id="advOptionsLabel">আরও সেটিংস (কপি ও পৃষ্ঠা)</span>
+                  </span>
+                  <svg class="ico adv-options__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </summary>
+                <div class="adv-options__body">
+                  <div class="controls-grid">
+                    <div class="field">
+                      <label class="field__label" id="copiesLabel" for="copiesInput">কপি সংখ্যা</label>
+                      <div class="stepper">
+                        <button type="button" class="stepper__btn" id="copiesDec" aria-label="Decrease copies">−</button>
+                        <input id="copiesInput" class="stepper__input" type="number" min="1" max="500" value="1">
+                        <button type="button" class="stepper__btn" id="copiesInc" aria-label="Increase copies">+</button>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" id="pageRangeLabel" for="pageRangeInput">পৃষ্ঠা রেঞ্জ (ঐচ্ছিক)</label>
+                      <input id="pageRangeInput" class="input input--mono" type="text" placeholder="1-3, 5">
+                      <span class="field__hint" id="pageRangeHint"></span>
+                    </div>
                   </div>
                 </div>
-
-                <div class="field">
-                  <label class="field__label" id="pageRangeLabel" for="pageRangeInput">পৃষ্ঠা রেঞ্জ (ঐচ্ছিক)</label>
-                  <input id="pageRangeInput" class="input input--mono" type="text" placeholder="1-3, 5">
-                  <span class="field__hint" id="pageRangeHint"></span>
-                </div>
-              </div>
+              </details>
 
               <p class="cell-meta" id="paperDefaultNote" style="margin-top: var(--space-sm);">কাগজের মাপ: A4 (ডিফল্ট)</p>
             </div>
@@ -167,7 +182,10 @@
               <div class="upload-progress__track"><div id="uploadProgressFill" class="upload-progress__fill"></div></div>
               <span id="uploadProgressLabel" class="upload-progress__label">0%</span>
             </div>
-            <button type="submit" class="btn btn--primary btn--lg btn--full" id="submitBtn">প্রিন্ট অনুরোধ পাঠান</button>
+            <button type="submit" class="btn btn--primary btn--lg btn--full btn--icon" id="submitBtn">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span id="submitBtnText">প্রিন্ট অনুরোধ পাঠান</span>
+            </button>
             <p class="receipt__status" id="formError" role="alert" aria-live="polite"></p>
           </aside>
         </form>
@@ -177,7 +195,10 @@
       <section class="history-section">
         <div class="section-head">
           <h2 id="historyTitle">আপনার আগের আপলোডসমূহ</h2>
-          <button type="button" class="btn btn--quiet btn--sm" id="refreshHistoryBtn">অবস্থা রিফ্রেশ</button>
+          <button type="button" class="btn btn--quiet btn--sm btn--icon" id="refreshHistoryBtn">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span id="refreshHistoryText">রিফ্রেশ</span>
+          </button>
         </div>
         <div id="historyContainer"></div>
       </section>

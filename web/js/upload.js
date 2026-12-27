@@ -118,16 +118,20 @@
     $('receiptPagesLabel').textContent = t('receiptPages');
     $('receiptSheetsLabel').textContent = t('receiptSheets');
     $('receiptTotalLabel').textContent = t('receiptTotal');
-    $('submitBtn').textContent = t('submitBtn');
+    if ($('submitBtnText')) $('submitBtnText').textContent = t('submitBtn');
+    else $('submitBtn').textContent = t('submitBtn');
+    if ($('advOptionsLabel')) $('advOptionsLabel').textContent = t('advOptionsLabel');
     if ($('mobileSubmitBtn')) $('mobileSubmitBtn').textContent = t('submitBtn');
     if ($('mobileDockMeta')) $('mobileDockMeta').textContent = t('receiptTotal');
     $('confirmHeading').textContent = t('confirmTitle');
     $('confirmStatusLabel').textContent = t('statusLabel');
     $('confirmPriceLabel').textContent = t('receiptTotal');
     $('reuploadBtn').textContent = t('reuploadBtn');
-    $('refreshOneBtn').textContent = t('refreshStatus');
+    if ($('refreshOneText')) $('refreshOneText').textContent = t('refreshStatus');
+    else $('refreshOneBtn').textContent = t('refreshStatus');
     $('historyTitle').textContent = t('historyTitle');
-    $('refreshHistoryBtn').textContent = t('refreshStatus');
+    if ($('refreshHistoryText')) $('refreshHistoryText').textContent = t('refreshStatus');
+    else $('refreshHistoryBtn').textContent = t('refreshStatus');
     $('footerLocal').textContent = t('footerLocal');
 
     if (state.config && state.config.max_upload_mb) {
@@ -485,7 +489,8 @@
     const progLbl = $('uploadProgressLabel');
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
-    btn.textContent = t('submittingBtn');
+    if ($('submitBtnText')) $('submitBtnText').textContent = t('submittingBtn');
+    else btn.textContent = t('submittingBtn');
     if (mBtn) { mBtn.disabled = true; mBtn.textContent = t('submittingBtn'); }
     if (progWrap) {
       progWrap.hidden = false;
@@ -503,7 +508,8 @@
           if (progFill) progFill.style.transform = `scaleX(${pct / 100})`;
           if (progLbl) progLbl.textContent = toLocalDigits(pct) + '%';
           if (mBtn) mBtn.textContent = toLocalDigits(pct) + '%';
-          btn.textContent = `${t('submittingBtn')} ${toLocalDigits(pct)}%`;
+          if ($('submitBtnText')) $('submitBtnText').textContent = `${t('submittingBtn')} ${toLocalDigits(pct)}%`;
+          else btn.textContent = `${t('submittingBtn')} ${toLocalDigits(pct)}%`;
         };
         xhr.onload = () => {
           let data = {};
@@ -528,7 +534,8 @@
       const isPaused = Boolean(state.config && state.config.uploads_paused);
       btn.disabled = isPaused;
       btn.removeAttribute('aria-busy');
-      btn.textContent = t('submitBtn');
+      if ($('submitBtnText')) $('submitBtnText').textContent = t('submitBtn');
+      else btn.textContent = t('submitBtn');
       if (mBtn) { mBtn.disabled = isPaused; mBtn.textContent = t('submitBtn'); }
       if (progWrap) progWrap.hidden = true;
     }

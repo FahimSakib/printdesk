@@ -1208,6 +1208,72 @@
   text-align: right;
 }
 
+/* Crisp inline UI icons (zero external icon library) */
+.ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.ico--lg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-muted);
+}
+
+.btn--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+
+/* Collapsible extra print settings (copies & page range) */
+.adv-options {
+  margin-top: var(--space-sm);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  background: var(--color-paper-2);
+}
+
+.adv-options__summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.adv-options__summary::-webkit-details-marker {
+  display: none;
+}
+
+.adv-options__summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.adv-options__chev {
+  transition: transform var(--dur-micro) var(--ease-out);
+  color: var(--color-muted);
+}
+
+.adv-options[open] .adv-options__chev {
+  transform: rotate(180deg);
+}
+
+.adv-options__body {
+  padding: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper);
+}
+
 /* Non-shifting floating toast notification */
 .toast {
   position: fixed;
@@ -1329,7 +1395,8 @@
   .action-menu__btn,
   .upload-progress__fill,
   .load-bar,
-  .toast {
+  .toast,
+  .adv-options__chev {
     transition: none;
     animation: none;
   }
