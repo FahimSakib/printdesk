@@ -1050,6 +1050,28 @@
     }
   });
 
+  if ($('pickUploadDirBtn')) {
+    $('pickUploadDirBtn').addEventListener('click', async () => {
+      const btn = $('pickUploadDirBtn');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/pick-folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initial_dir: $('setUploadDir').value.trim() }),
+        });
+        if (!res.cancelled && res.path) {
+          $('setUploadDir').value = res.path;
+          showToast('Folder selected — click Save settings to apply.');
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
   $('pruneBtn').addEventListener('click', async () => {
     try {
       const res = await api('/api/admin/prune', { method: 'POST' });

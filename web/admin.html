@@ -407,8 +407,14 @@
                 </div>
                 <div class="field span-2">
                   <label class="field__label" for="setUploadDir">Local upload folder on this PC</label>
-                  <input id="setUploadDir" class="input input--mono" type="text">
-                  <span class="field__hint">Files are saved inside date subfolders (YYYY-MM-DD).</span>
+                  <div class="url-box" style="margin-top: 0;">
+                    <input id="setUploadDir" class="input input--mono" type="text">
+                    <button type="button" class="btn btn--quiet btn--icon" id="pickUploadDirBtn">
+                      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                      <span>Choose folder</span>
+                    </button>
+                  </div>
+                  <span class="field__hint">New uploads save in YYYY-MM-DD subfolders. Existing files and stats stay untouched.</span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="setMaxMB">Max upload size (MB)</label>
@@ -432,17 +438,14 @@
                 <div class="field">
                   <label class="field__label" for="setAutoMaxSheets">Max sheets (0 = off)</label>
                   <input id="setAutoMaxSheets" class="input input--mono" type="number" min="0" max="10000">
-                  <span class="field__hint">Default: 20 sheets</span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="setAutoMaxPrice">Max total price (0 = off)</label>
                   <input id="setAutoMaxPrice" class="input input--mono" type="number" min="0" step="0.5">
-                  <span class="field__hint">Default: 100</span>
                 </div>
                 <div class="field">
                   <label class="field__label" for="setAutoMaxCopies">Max copies (0 = off)</label>
                   <input id="setAutoMaxCopies" class="input input--mono" type="number" min="0" max="500">
-                  <span class="field__hint">Default: 5 copies</span>
                 </div>
                 <div class="field span-2">
                   <label class="check-row"><input type="checkbox" id="setAutoHoldImages"> Hold image files for approval before printing</label>
