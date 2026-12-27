@@ -101,6 +101,7 @@ func (a *App) NewAdminHandler() http.Handler {
 
 	mux.HandleFunc("GET /api/admin/settings", a.handleAdminGetSettings)
 	mux.HandleFunc("PUT /api/admin/settings", a.handleAdminSaveSettings)
+	mux.HandleFunc("POST /api/admin/pick-folder", a.handleAdminPickFolder)
 	mux.HandleFunc("POST /api/admin/pause", a.handleAdminPause)
 	mux.HandleFunc("POST /api/admin/prune", a.handleAdminPrune)
 

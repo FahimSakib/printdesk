@@ -729,6 +729,22 @@ func (a *App) handleAdminSaveSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, st)
 }
 
+func (a *App) handleAdminPickFolder(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		InitialDir string `json:"initial_dir"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	picked, err := platform.PickFolder(strings.TrimSpace(body.InitialDir))
+	if err != nil {
+		writeErr(w, 400, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{
+		"path":      picked,
+		"cancelled": picked == "",
+	})
+}
+
 func (a *App) handleAdminPause(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Paused bool `json:"paused"`
