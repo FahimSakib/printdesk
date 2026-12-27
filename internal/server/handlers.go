@@ -434,12 +434,13 @@ func (a *App) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 	netStatus := a.networkStatus(st)
 
 	writeJSON(w, 200, map[string]any{
-		"settings": st,
-		"stats":    stats,
-		"jobs":     nonNilSlice(jobList),
-		"options":  nonNilSlice(opts),
-		"printers": nonNilSlice(printers),
-		"network":  netStatus,
+		"settings":   st,
+		"stats":      stats,
+		"jobs":       nonNilSlice(jobList),
+		"options":    nonNilSlice(opts),
+		"printers":   nonNilSlice(printers),
+		"network":    netStatus,
+		"pdf_engine": printer.GetPDFEngineStatus(),
 	})
 }
 
@@ -612,7 +613,25 @@ func (a *App) handleAdminListPrinters(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	writeJSON(w, 200, map[string]any{"printers": nonNilSlice(list)})
+	writeJSON(w, 200, map[string]any{
+		"printers":   nonNilSlice(list),
+		"pdf_engine": printer.GetPDFEngineStatus(),
+	})
+}
+
+func (a *App) handleAdminDownloadPDFium(w http.ResponseWriter, r *http.Request) {
+	dest, err := printer.DownloadPDFium(r.Context())
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	st := printer.GetPDFEngineStatus()
+	a.Worker.Broadcast(jobs.Event{Type: "settings_updated"})
+	writeJSON(w, 200, map[string]any{
+		"ok":         true,
+		"path":       dest,
+		"pdf_engine": st,
+	})
 }
 
 func (a *App) handleAdminSavePrinter(w http.ResponseWriter, r *http.Request) {

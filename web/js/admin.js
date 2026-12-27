@@ -8,6 +8,7 @@
     jobs: [],
     options: [],
     printers: [],
+    pdfEngine: null,
     network: null,
     expandedReviewId: null,
     eventSource: null,
@@ -108,6 +109,7 @@
       state.jobs = data.jobs || [];
       state.options = data.options || [];
       state.printers = data.printers || [];
+      state.pdfEngine = data.pdf_engine || null;
       state.network = data.network;
       if (queueOnly) {
         renderHeader();
@@ -563,7 +565,32 @@
     setOptionFormOpen(false);
   }
 
+  function renderPDFEngine() {
+    const badge = $('pdfEngineBadge');
+    const dlBtn = $('pdfiumDownloadBtn');
+    const eng = state.pdfEngine;
+    if (!badge || !eng) return;
+    if (eng.available) {
+      badge.className = 'tag tag--printed';
+      badge.textContent = 'PDF engine: PDFium';
+      badge.title = eng.path ? `Active: ${eng.path}` : 'Fast vector PDF printing active';
+      if (dlBtn) dlBtn.hidden = true;
+    } else if (eng.engine === 'preview') {
+      badge.className = 'tag tag--queued';
+      badge.textContent = 'PDF engine: Preview';
+      badge.title = 'Non-Windows preview build';
+      if (dlBtn) dlBtn.hidden = true;
+    } else {
+      badge.className = 'tag tag--queued';
+      badge.textContent = 'PDF engine: PowerShell fallback';
+      const checked = (eng.search_paths || []).join(' or ');
+      badge.title = checked ? `pdfium.dll not found (checked: ${checked})` : 'pdfium.dll not found';
+      if (dlBtn) dlBtn.hidden = !eng.downloadable;
+    }
+  }
+
   function renderPrinters() {
+    renderPDFEngine();
     const el = $('printersContainer');
     if (state.printers.length === 0) {
       el.innerHTML = `<div class="state-box">No installed printers detected on this machine.</div>`;
@@ -837,6 +864,25 @@
 
   $('refreshQueueBtn').addEventListener('click', loadOverview);
   $('refreshPrintersBtn').addEventListener('click', loadOverview);
+  if ($('pdfiumDownloadBtn')) {
+    $('pdfiumDownloadBtn').addEventListener('click', async () => {
+      const btn = $('pdfiumDownloadBtn');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Downloading…';
+      try {
+        const res = await api('/api/admin/pdfium/download', { method: 'POST' });
+        state.pdfEngine = res.pdf_engine || null;
+        renderPDFEngine();
+        showToast('PDFium installed — fast vector printing active.');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    });
+  }
   if ($('queueSearch')) {
     $('queueSearch').addEventListener('input', (e) => {
       state.search = e.target.value;

@@ -93,6 +93,7 @@ func (a *App) NewAdminHandler() http.Handler {
 
 	mux.HandleFunc("GET /api/admin/printers", a.handleAdminListPrinters)
 	mux.HandleFunc("PUT /api/admin/printers", a.handleAdminSavePrinter)
+	mux.HandleFunc("POST /api/admin/pdfium/download", a.handleAdminDownloadPDFium)
 
 	mux.HandleFunc("GET /api/admin/options", a.handleAdminListOptions)
 	mux.HandleFunc("POST /api/admin/options", a.handleAdminCreateOption)

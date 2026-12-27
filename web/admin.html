@@ -225,10 +225,14 @@
             <h1>Installed printers</h1>
             <p class="section-head__sub">Auto-detected from Windows with zero extra drivers. Override capabilities if a driver reports duplex or color incorrectly.</p>
           </div>
-          <button type="button" class="btn btn--quiet btn--sm btn--icon" id="refreshPrintersBtn">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-            <span>Re-scan printers</span>
-          </button>
+          <div class="row-actions">
+            <span class="tag tag--queued" id="pdfEngineBadge" title="Checking PDF engine…" style="min-height: 32px;">PDF engine: …</span>
+            <button type="button" class="btn btn--accent btn--sm" id="pdfiumDownloadBtn" hidden>Download PDFium</button>
+            <button type="button" class="btn btn--quiet btn--sm btn--icon" id="refreshPrintersBtn">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              <span>Re-scan printers</span>
+            </button>
+          </div>
         </div>
         <div id="printersContainer">
           <div class="skel-table" aria-busy="true" aria-label="Loading printers">
