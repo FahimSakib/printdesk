@@ -4,6 +4,7 @@ package printer
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"os"
 	"runtime"
@@ -235,6 +236,19 @@ func buildPrinterDEVMODE(printerName string, color, duplex, landscape bool, copi
 	}
 
 	_, _, _ = procDocumentPropertiesW.Call(0, hPrinter, uintptr(unsafe.Pointer(pName)), uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&buf[0])), dmInBuffer|dmOutBuffer)
+
+	// Merge standardized PrintTicket psk:Monochrome / psk:Color so modern drivers update private dmDriverExtra state.
+	if ptBuf, ptErr := applyPrintTicketColor(printerName, buf, color); ptErr == nil {
+		ptDM := (*devModeW)(unsafe.Pointer(&ptBuf[0]))
+		ptDM.dmFields |= dmPaperSize | dmCopies | dmDuplex | dmOrientation
+		ptDM.dmPaperSize = dm.dmPaperSize
+		ptDM.dmCopies = dm.dmCopies
+		ptDM.dmDuplex = dm.dmDuplex
+		ptDM.dmOrientation = dm.dmOrientation
+		buf = ptBuf
+	} else {
+		log.Printf("[printer] PrintTicket color merge skipped for %q: %v", printerName, ptErr)
+	}
 	return buf, nil
 }
 
