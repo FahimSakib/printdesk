@@ -42,21 +42,25 @@
       <!-- Confirmation slip shown right after upload -->
       <section id="confirmSection" class="confirm-slip" hidden aria-live="polite">
         <p id="confirmHeading" class="field__label"></p>
-        <div class="confirm-slip__code" id="confirmCode">#101</div>
-        <div class="confirm-slip__grid">
-          <div>
-            <span class="stat-cell__label" id="confirmStatusLabel">অবস্থা</span>
-            <div style="margin-top: var(--space-3xs);">
-              <span class="tag" id="confirmStatusTag">অপেক্ষমাণ</span>
+        <div id="confirmSingleWrap">
+          <div class="confirm-slip__code" id="confirmCode">#101</div>
+          <div class="confirm-slip__grid">
+            <div>
+              <span class="stat-cell__label" id="confirmStatusLabel">অবস্থা</span>
+              <div style="margin-top: var(--space-3xs);">
+                <span class="tag" id="confirmStatusTag">অপেক্ষমাণ</span>
+              </div>
+              <p class="cell-meta" id="confirmStatusNote"></p>
             </div>
-            <p class="cell-meta" id="confirmStatusNote"></p>
-          </div>
-          <div>
-            <span class="stat-cell__label" id="confirmPriceLabel">মোট মূল্য</span>
-            <div class="mono" style="font-size: var(--text-xl); margin-top: var(--space-3xs);" id="confirmPrice">৳0</div>
-            <p class="cell-meta" id="confirmMeta"></p>
+            <div>
+              <span class="stat-cell__label" id="confirmPriceLabel">মোট মূল্য</span>
+              <div class="mono" style="font-size: var(--text-xl); margin-top: var(--space-3xs);" id="confirmPrice">৳0</div>
+              <p class="cell-meta" id="confirmMeta"></p>
+            </div>
           </div>
         </div>
+        <div id="confirmBatchWrap" class="confirm-batch" hidden></div>
+        <p id="confirmPartialErr" class="receipt__status" role="alert" hidden></p>
         <div class="form-actions">
           <button type="button" class="btn btn--primary" id="reuploadBtn">আরেকটি ফাইল আপলোড করুন</button>
           <button type="button" class="btn btn--quiet btn--icon" id="refreshOneBtn">
@@ -79,7 +83,7 @@
             <div>
               <label class="step-block__label" id="stepFileLabel" for="fileInput">১. ফাইল নির্বাচন করুন</label>
               <div class="dropzone" id="dropzone">
-                <input id="fileInput" class="dropzone__input" type="file"
+                <input id="fileInput" class="dropzone__input" type="file" multiple
                   accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.odt,.ods,.odp,.txt,.csv">
                 <div class="dropzone__left">
                   <svg class="dropzone__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -95,17 +99,9 @@
                     <span class="dropzone__hint mono" id="maxSizeHint"></span>
                   </div>
                 </div>
+                <span class="btn btn--quiet btn--sm dropzone__cta" id="dropCta" aria-hidden="true">ব্রাউজ</span>
               </div>
-              <div id="selectedFileBox" class="selected-file" hidden>
-                <div>
-                  <div class="selected-file__name" id="selectedFileName"></div>
-                  <div class="selected-file__meta" id="selectedFileMeta"></div>
-                </div>
-                <button type="button" class="btn btn--danger btn--sm btn--icon" id="removeFileBtn">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                  <span id="removeFileText">মুছুন</span>
-                </button>
-              </div>
+              <div id="selectedFilesList" class="selected-files" hidden></div>
             </div>
 
             <!-- Step 2: Print Options -->

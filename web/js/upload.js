@@ -1,19 +1,19 @@
 (function () {
   const HISTORY_KEY = 'printdesk_uploads_v1';
   const LANG_KEY = 'printdesk_lang_v1';
+  const MAX_FILES = 10;
 
   const state = {
     lang: 'bn',
     config: null,
-    selectedFile: null,
-    fileKind: null,
-    detectedPages: 0,
-    isOffice: false,
+    selectedFiles: [], // [{ id, file, kind, detectedPages, isOffice }]
+    nextFileId: 1,
     selectedOptionId: null,
     duplex: false,
     copies: 1,
     pageRange: '',
-    lastJob: null,
+    lastJobs: [],
+    lastBatchErrors: [],
     historyTokens: [],
     historyJobs: [],
     pollTimer: null,
@@ -99,10 +99,9 @@
     $('pausedTitle').textContent = t('pausedTitle');
     $('pausedBody').textContent = t('pausedBody');
     $('stepFileLabel').textContent = t('stepFile');
-    $('dropTitle').textContent = t('dropTitle');
+    $('dropTitle').textContent = state.selectedFiles.length > 0 ? t('addMoreTitle') : t('dropTitle');
     $('dropHint').textContent = t('dropHint');
-    if ($('removeFileText')) $('removeFileText').textContent = t('removeFile');
-    else $('removeFileBtn').textContent = t('removeFile');
+    if ($('dropCta')) $('dropCta').textContent = t('dropCta');
     $('stepOptionLabel').textContent = t('stepOption');
     $('stepSettingsLabel').textContent = t('stepSettings');
     $('printSideLabel').textContent = t('printSideLabel');
@@ -111,7 +110,7 @@
     $('copiesLabel').textContent = t('copiesLabel');
     $('pageRangeLabel').textContent = t('pageRangeLabel');
     $('pageRangeInput').placeholder = t('pageRangePlaceholder');
-    $('pageRangeHint').textContent = t('pageRangeHintAll');
+    $('pageRangeHint').textContent = state.selectedFiles.length > 1 ? t('multiPageRangeHint') : t('pageRangeHintAll');
     $('paperDefaultNote').textContent = t('paperDefaultNote');
     $('receiptTitle').textContent = t('receiptTitle');
     $('receiptFileLabel').textContent = t('receiptFile');
@@ -140,10 +139,10 @@
     }
 
     renderOptions();
-    renderSelectedFile();
+    renderSelectedFiles();
     updateDuplexVisibility();
     updateReceipt();
-    if (state.lastJob) renderConfirmation(state.lastJob);
+    if (state.lastJobs.length > 0) renderConfirmation(state.lastJobs, state.lastBatchErrors);
     renderHistory();
   }
 
@@ -216,26 +215,60 @@
     }
   }
 
-  function renderSelectedFile() {
-    const box = $('selectedFileBox');
-    if (!state.selectedFile) {
-      box.hidden = true;
-      $('dropzone').hidden = false;
+  const TRASH_SVG = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+
+  function renderSelectedFiles() {
+    const list = $('selectedFilesList');
+    const dz = $('dropzone');
+    const count = state.selectedFiles.length;
+    dz.hidden = count >= MAX_FILES;
+    dz.classList.toggle('is-compact', count > 0);
+    $('dropTitle').textContent = count > 0 ? t('addMoreTitle') : t('dropTitle');
+
+    const prInput = $('pageRangeInput');
+    const multi = count > 1;
+    prInput.disabled = multi;
+    $('pageRangeHint').textContent = multi ? t('multiPageRangeHint') : t('pageRangeHintAll');
+
+    if (count === 0) {
+      list.hidden = true;
+      list.innerHTML = '';
       return;
     }
-    box.hidden = false;
-    $('dropzone').hidden = true;
-    $('selectedFileName').textContent = state.selectedFile.name;
 
-    let meta = formatBytes(state.selectedFile.size);
-    if (state.isOffice) {
-      meta += ': ' + t('officeNote');
-    } else if (state.detectedPages > 0) {
-      meta += ': ' + toLocalDigits(state.detectedPages) + ' ' + t('pageCountLabel');
-    } else if (state.fileKind === 'pdf') {
-      meta += ': ' + t('pdfUnknownNote');
-    }
-    $('selectedFileMeta').textContent = meta;
+    list.hidden = false;
+    list.innerHTML = state.selectedFiles.map((item) => {
+      let meta = formatBytes(item.file.size);
+      if (item.isOffice) {
+        meta += ': ' + t('officeNote');
+      } else if (item.detectedPages > 0) {
+        meta += ': ' + toLocalDigits(item.detectedPages) + ' ' + t('pageCountLabel');
+      } else if (item.kind === 'pdf') {
+        meta += ': ' + t('pdfUnknownNote');
+      }
+      return `
+        <div class="selected-file">
+          <div class="selected-file__info">
+            <div class="selected-file__name">${escapeHtml(item.file.name)}</div>
+            <div class="selected-file__meta">${escapeHtml(meta)}</div>
+          </div>
+          <button type="button" class="btn btn--danger btn--sm btn--icon" data-remove-id="${item.id}">
+            ${TRASH_SVG}
+            <span>${escapeHtml(t('removeFile'))}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('[data-remove-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.getAttribute('data-remove-id'));
+        state.selectedFiles = state.selectedFiles.filter((x) => x.id !== id);
+        $('fileInput').value = '';
+        renderSelectedFiles();
+        updateReceipt();
+      });
+    });
   }
 
   async function detectLocalPDFPages(file) {
@@ -281,12 +314,22 @@
 
   function updateReceipt() {
     const opt = getSelectedOption();
-    $('receiptFileVal').textContent = state.selectedFile ? state.selectedFile.name : t('noFileYet');
+    const files = state.selectedFiles;
+    const count = files.length;
+    if (count === 0) {
+      $('receiptFileVal').textContent = t('noFileYet');
+    } else if (count === 1) {
+      $('receiptFileVal').textContent = files[0].file.name;
+    } else {
+      $('receiptFileVal').textContent = state.lang === 'bn'
+        ? `${toLocalDigits(count)}${t('filesCountWord')}`
+        : `${count} ${t('filesCountWord')}`;
+    }
     $('receiptOptionVal').textContent = opt ? optName(opt) : '—';
     $('pageRangeInput').toggleAttribute('aria-invalid', false);
     $('formError').textContent = '';
 
-    if (!state.selectedFile || !opt) {
+    if (count === 0 || !opt) {
       $('receiptPagesVal').textContent = '—';
       $('receiptSheetsVal').textContent = '—';
       $('receiptTotalVal').textContent = '—';
@@ -296,7 +339,47 @@
       return;
     }
 
-    if (state.isOffice || state.detectedPages <= 0) {
+    const copies = Math.max(1, parseInt($('copiesInput').value, 10) || 1);
+    let totalPages = 0;
+    let totalSheets = 0;
+    let totalDuplexSheets = 0;
+    let totalSingleSheets = 0;
+    let totalCost = 0;
+    let countable = 0;
+    let pendingCount = 0;
+
+    for (const item of files) {
+      if (item.isOffice || item.detectedPages <= 0) {
+        pendingCount++;
+        continue;
+      }
+      let selCount = item.detectedPages;
+      if (count === 1) {
+        selCount = parsePageRangeClient(state.pageRange, item.detectedPages);
+        if (selCount === null) {
+          $('pageRangeInput').setAttribute('aria-invalid', 'true');
+          $('receiptPagesVal').textContent = '—';
+          $('receiptSheetsVal').textContent = '—';
+          $('receiptTotalVal').textContent = '—';
+          $('receiptBreakdown').textContent = state.lang === 'bn'
+            ? `সঠিক রেঞ্জ দিন (১-${toLocalDigits(item.detectedPages)})`
+            : `Enter a valid range (1-${item.detectedPages})`;
+          if ($('mobileDockPrice')) $('mobileDockPrice').textContent = '—';
+          return;
+        }
+      }
+      const duplexOn = state.duplex && opt.supports_duplex && selCount >= 2;
+      const fullDuplex = duplexOn ? Math.floor(selCount / 2) : 0;
+      const remSingle = duplexOn ? (selCount % 2) : selCount;
+      countable++;
+      totalPages += selCount;
+      totalDuplexSheets += fullDuplex;
+      totalSingleSheets += remSingle;
+      totalSheets += (fullDuplex + remSingle) * copies;
+      totalCost += (fullDuplex * opt.price_duplex + remSingle * opt.price_single) * copies;
+    }
+
+    if (countable === 0) {
       $('receiptPagesVal').textContent = t('pricePendingShort');
       $('receiptSheetsVal').textContent = '—';
       $('receiptTotalVal').textContent = t('pricePendingShort');
@@ -306,48 +389,43 @@
       return;
     }
 
-    const selCount = parsePageRangeClient(state.pageRange, state.detectedPages);
-    if (selCount === null) {
-      $('pageRangeInput').setAttribute('aria-invalid', 'true');
-      $('receiptPagesVal').textContent = '—';
-      $('receiptSheetsVal').textContent = '—';
-      $('receiptTotalVal').textContent = '—';
-      $('receiptBreakdown').textContent = state.lang === 'bn'
-        ? `সঠিক রেঞ্জ দিন (১-${toLocalDigits(state.detectedPages)})`
-        : `Enter a valid range (1-${state.detectedPages})`;
-      if ($('mobileDockPrice')) $('mobileDockPrice').textContent = '—';
-      return;
-    }
+    const totalText = pendingCount > 0
+      ? `${formatMoney(totalCost)} ${t('partialPendingSuffix')}`
+      : formatMoney(totalCost);
 
-    const copies = Math.max(1, parseInt($('copiesInput').value, 10) || 1);
-    const duplexOn = state.duplex && opt.supports_duplex && selCount >= 2;
-    const fullDuplex = duplexOn ? Math.floor(selCount / 2) : 0;
-    const remSingle = duplexOn ? (selCount % 2) : selCount;
-    const sheetsPerCopy = fullDuplex + remSingle;
-    const totalSheets = sheetsPerCopy * copies;
-    const unitCost = fullDuplex * opt.price_duplex + remSingle * opt.price_single;
-    const total = unitCost * copies;
-
-    $('receiptPagesVal').textContent = `${toLocalDigits(selCount)} ${t('pageWord')} × ${toLocalDigits(copies)}`;
+    $('receiptPagesVal').textContent = `${toLocalDigits(totalPages)} ${t('pageWord')} × ${toLocalDigits(copies)}`;
     $('receiptSheetsVal').textContent = `${toLocalDigits(totalSheets)} ${t('sheetWord')}`;
-    $('receiptTotalVal').textContent = formatMoney(total);
-    if ($('mobileDockPrice')) $('mobileDockPrice').textContent = formatMoney(total);
-    if ($('mobileDockMeta')) $('mobileDockMeta').textContent = `${t('receiptTotal')} (${toLocalDigits(selCount)} ${t('pageWord')})`;
+    if (pendingCount > 0) {
+      $('receiptTotalVal').innerHTML = `${escapeHtml(formatMoney(totalCost))}<span class="receipt__total-sub">${escapeHtml(t('partialPendingSuffix'))}</span>`;
+    } else {
+      $('receiptTotalVal').textContent = formatMoney(totalCost);
+    }
+    if ($('mobileDockPrice')) $('mobileDockPrice').textContent = totalText;
+    if ($('mobileDockMeta')) {
+      $('mobileDockMeta').textContent = count > 1
+        ? `${t('receiptTotal')} (${state.lang === 'bn' ? toLocalDigits(count) + t('filesCountWord') : count + ' ' + t('filesCountWord')})`
+        : `${t('receiptTotal')} (${toLocalDigits(totalPages)} ${t('pageWord')})`;
+    }
 
     const parts = [];
-    if (fullDuplex > 0) {
+    if (totalDuplexSheets > 0) {
       parts.push(state.lang === 'bn'
-        ? `${toLocalDigits(fullDuplex)}টি উভয়-পৃষ্ঠা শিট`
-        : `${fullDuplex} duplex sheet(s)`);
+        ? `${toLocalDigits(totalDuplexSheets)}টি উভয়-পৃষ্ঠা শিট`
+        : `${totalDuplexSheets} duplex sheet(s)`);
     }
-    if (remSingle > 0) {
+    if (totalSingleSheets > 0) {
       parts.push(state.lang === 'bn'
-        ? `${toLocalDigits(remSingle)}টি এক-পৃষ্ঠা শিট`
-        : `${remSingle} single sheet(s)`);
+        ? `${toLocalDigits(totalSingleSheets)}টি এক-পৃষ্ঠা শিট`
+        : `${totalSingleSheets} single sheet(s)`);
     }
     let bd = parts.join(' + ');
     if (copies > 1) {
       bd = state.lang === 'bn' ? `(${bd}) × ${toLocalDigits(copies)} কপি` : `(${bd}) × ${copies} copies`;
+    }
+    if (pendingCount > 0) {
+      bd += (state.lang === 'bn'
+        ? ` · ${toLocalDigits(pendingCount)}টি ফাইল যাচাই সাপেক্ষে`
+        : ` · ${pendingCount} file(s) pending review`);
     }
     $('receiptBreakdown').textContent = bd;
   }
@@ -360,17 +438,59 @@
     return 'tag';
   }
 
-  function renderConfirmation(job) {
+  function renderConfirmation(jobs, batchErrors) {
     $('confirmSection').hidden = false;
     $('uploadSection').hidden = true;
-    $('confirmCode').textContent = job.code;
-    const tag = $('confirmStatusTag');
-    tag.className = statusTagClass(job.status);
-    tag.textContent = t('status_' + job.status) || job.status;
-    $('confirmStatusNote').textContent = job.status_note || '';
-    $('confirmPrice').textContent = job.price_pending ? t('pricePendingShort') : formatMoney(job.total_price);
-    const optLbl = state.lang === 'bn' ? job.option_name_bn : job.option_name_en;
-    $('confirmMeta').textContent = `${job.original_name} (${optLbl}, ${toLocalDigits(job.copies)} ${t('copyWord')})`;
+    const singleWrap = $('confirmSingleWrap');
+    const batchWrap = $('confirmBatchWrap');
+    const errEl = $('confirmPartialErr');
+
+    if (batchErrors && batchErrors.length > 0) {
+      errEl.hidden = false;
+      errEl.textContent = `${t('errSomeFailed')} ${batchErrors.map((e) => `${e.name} (${e.error})`).join(', ')}`;
+    } else {
+      errEl.hidden = true;
+      errEl.textContent = '';
+    }
+
+    if (jobs.length === 1) {
+      const job = jobs[0];
+      $('confirmHeading').textContent = t('confirmTitle');
+      singleWrap.hidden = false;
+      batchWrap.hidden = true;
+      $('confirmCode').textContent = job.code;
+      const tag = $('confirmStatusTag');
+      tag.className = statusTagClass(job.status);
+      tag.textContent = t('status_' + job.status) || job.status;
+      $('confirmStatusNote').textContent = job.status_note || '';
+      $('confirmPrice').textContent = job.price_pending ? t('pricePendingShort') : formatMoney(job.total_price);
+      const optLbl = state.lang === 'bn' ? job.option_name_bn : job.option_name_en;
+      $('confirmMeta').textContent = `${job.original_name} (${optLbl}, ${toLocalDigits(job.copies)} ${t('copyWord')})`;
+      return;
+    }
+
+    $('confirmHeading').textContent = state.lang === 'bn'
+      ? `${toLocalDigits(jobs.length)}${t('batchConfirmTitle')}`
+      : `${jobs.length} ${t('batchConfirmTitle')}`;
+    singleWrap.hidden = true;
+    batchWrap.hidden = false;
+    batchWrap.innerHTML = jobs.map((job) => {
+      const priceStr = job.price_pending ? t('pricePendingShort') : formatMoney(job.total_price);
+      const optLbl = state.lang === 'bn' ? job.option_name_bn : job.option_name_en;
+      return `
+        <div class="confirm-batch__row">
+          <div class="confirm-batch__code mono">${escapeHtml(job.code)}</div>
+          <div class="confirm-batch__meta">
+            <div class="cell-primary">${escapeHtml(job.original_name)}</div>
+            <div class="cell-meta">${escapeHtml(optLbl)}, ${toLocalDigits(job.copies)} ${escapeHtml(t('copyWord'))}</div>
+          </div>
+          <div class="confirm-batch__right">
+            <div class="mono">${escapeHtml(priceStr)}</div>
+            <span class="${statusTagClass(job.status)}">${escapeHtml(t('status_' + job.status) || job.status)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function renderHistory() {
@@ -430,39 +550,77 @@
       if (!res.ok) return;
       const data = await res.json();
       state.historyJobs = data.jobs || [];
-      if (state.lastJob) {
-        const latest = state.historyJobs.find((j) => j.token === state.lastJob.token);
-        if (latest) {
-          state.lastJob = latest;
-          renderConfirmation(latest);
-        }
+      if (state.lastJobs.length > 0) {
+        let changed = false;
+        state.lastJobs = state.lastJobs.map((prev) => {
+          const latest = state.historyJobs.find((j) => j.token === prev.token);
+          if (latest) { changed = true; return latest; }
+          return prev;
+        });
+        if (changed) renderConfirmation(state.lastJobs, state.lastBatchErrors);
       }
       renderHistory();
     } catch {}
   }
 
-  async function handleFileSelected(file) {
-    if (!file) return;
+  async function handleFilesSelected(fileList) {
+    if (!fileList || fileList.length === 0) return;
     $('formError').textContent = '';
     const maxMB = (state.config && state.config.max_upload_mb) || 50;
-    if (file.size > maxMB * 1024 * 1024) {
-      $('formError').textContent = t('errTooLarge');
-      return;
-    }
-    const kind = classifyFile(file.name);
-    state.selectedFile = file;
-    state.fileKind = kind;
-    state.detectedPages = 0;
-    state.isOffice = (kind === 'office' || kind === 'other');
+    const maxBytes = maxMB * 1024 * 1024;
+    const errs = [];
 
-    if (kind === 'image') {
-      state.detectedPages = 1;
-    } else if (kind === 'pdf') {
-      state.detectedPages = await detectLocalPDFPages(file);
+    for (const file of Array.from(fileList)) {
+      if (state.selectedFiles.length >= MAX_FILES) {
+        errs.push(t('errMaxFiles'));
+        break;
+      }
+      if (file.size > maxBytes) {
+        errs.push(`${file.name}: ${t('errTooLarge')}`);
+        continue;
+      }
+      const dup = state.selectedFiles.some(
+        (x) => x.file.name === file.name && x.file.size === file.size && x.file.lastModified === file.lastModified
+      );
+      if (dup) continue;
+
+      const kind = classifyFile(file.name);
+      const isOffice = (kind === 'office' || kind === 'other');
+      let detectedPages = 0;
+      if (kind === 'image') detectedPages = 1;
+      else if (kind === 'pdf') detectedPages = await detectLocalPDFPages(file);
+
+      state.selectedFiles.push({
+        id: state.nextFileId++,
+        file,
+        kind,
+        detectedPages,
+        isOffice,
+      });
     }
 
-    renderSelectedFile();
+    $('fileInput').value = '';
+    renderSelectedFiles();
     updateReceipt();
+    if (errs.length > 0) $('formError').textContent = errs.join(' ');
+  }
+
+  function uploadOneFile(fd, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/public/upload');
+      xhr.upload.onprogress = (ev) => {
+        if (!ev.lengthComputable) return;
+        onProgress(ev.loaded / ev.total);
+      };
+      xhr.onload = () => {
+        let data = {};
+        try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
+        resolve({ ok: xhr.status >= 200 && xhr.status < 300, data });
+      };
+      xhr.onerror = () => reject(new Error('network error'));
+      xhr.send(fd);
+    });
   }
 
   async function handleSubmit(e) {
@@ -473,7 +631,7 @@
       $('formError').textContent = t('pausedTitle');
       return;
     }
-    if (!state.selectedFile) {
+    if (state.selectedFiles.length === 0) {
       $('formError').textContent = t('errSelectFile');
       return;
     }
@@ -483,13 +641,11 @@
       return;
     }
 
+    const queue = [...state.selectedFiles];
+    const total = queue.length;
     const copies = Math.max(1, parseInt($('copiesInput').value, 10) || 1);
-    const fd = new FormData();
-    fd.append('file', state.selectedFile);
-    fd.append('option_id', String(opt.id));
-    fd.append('copies', String(copies));
-    fd.append('duplex', String(state.duplex && opt.supports_duplex));
-    fd.append('page_range', state.pageRange.trim());
+    const duplexOn = state.duplex && opt.supports_duplex;
+    const singleRange = total === 1 ? state.pageRange.trim() : '';
 
     const btn = $('submitBtn');
     const mBtn = $('mobileSubmitBtn');
@@ -507,38 +663,53 @@
       progLbl.textContent = toLocalDigits(0) + '%';
     }
 
+    const succeeded = [];
+    const failed = [];
+    const failedItems = [];
+
     try {
-      const result = await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/public/upload');
-        xhr.upload.onprogress = (ev) => {
-          if (!ev.lengthComputable) return;
-          const pct = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
-          if (progFill) progFill.style.transform = `scaleX(${pct / 100})`;
-          if (progLbl) progLbl.textContent = toLocalDigits(pct) + '%';
-          if (mBtn) mBtn.textContent = toLocalDigits(pct) + '%';
-          if ($('submitBtnText')) $('submitBtnText').textContent = `${t('submittingBtn')} ${toLocalDigits(pct)}%`;
-          else btn.textContent = `${t('submittingBtn')} ${toLocalDigits(pct)}%`;
-        };
-        xhr.onload = () => {
-          let data = {};
-          try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
-          resolve({ ok: xhr.status >= 200 && xhr.status < 300, data });
-        };
-        xhr.onerror = () => reject(new Error('network error'));
-        xhr.send(fd);
-      });
-      if (!result.ok) {
-        $('formError').textContent = result.data.error || t('errUploadFailed');
+      for (let i = 0; i < total; i++) {
+        const item = queue[i];
+        const fd = new FormData();
+        fd.append('file', item.file);
+        fd.append('option_id', String(opt.id));
+        fd.append('copies', String(copies));
+        fd.append('duplex', String(duplexOn));
+        fd.append('page_range', singleRange);
+
+        const prefix = total > 1 ? `${toLocalDigits(i + 1)}/${toLocalDigits(total)} ` : '';
+        try {
+          const result = await uploadOneFile(fd, (frac) => {
+            const overall = Math.min(100, Math.round(((i + frac) / total) * 100));
+            if (progFill) progFill.style.transform = `scaleX(${overall / 100})`;
+            if (progLbl) progLbl.textContent = `${prefix}${toLocalDigits(overall)}%`;
+            if (mBtn) mBtn.textContent = `${prefix}${toLocalDigits(overall)}%`;
+            if ($('submitBtnText')) $('submitBtnText').textContent = `${t('submittingBtn')} ${prefix}${toLocalDigits(overall)}%`;
+          });
+          if (!result.ok) {
+            failed.push({ name: item.file.name, error: result.data.error || t('errUploadFailed') });
+            failedItems.push(item);
+          } else {
+            succeeded.push(result.data.job);
+            saveHistoryToken(result.data.job.token);
+          }
+        } catch {
+          failed.push({ name: item.file.name, error: t('errUploadFailed') });
+          failedItems.push(item);
+        }
+      }
+
+      if (succeeded.length === 0) {
+        $('formError').textContent = failed.map((f) => `${f.name}: ${f.error}`).join(' ');
         return;
       }
-      state.lastJob = result.data.job;
-      saveHistoryToken(result.data.job.token);
-      renderConfirmation(result.data.job);
+
+      state.selectedFiles = failedItems;
+      state.lastJobs = succeeded;
+      state.lastBatchErrors = failed;
+      renderConfirmation(succeeded, failed);
       if ($('mobileDock')) $('mobileDock').hidden = true;
       await refreshHistory();
-    } catch {
-      $('formError').textContent = t('errUploadFailed');
     } finally {
       const isPaused = Boolean(state.config && state.config.uploads_paused);
       btn.disabled = isPaused;
@@ -587,23 +758,14 @@
   $('langBN').addEventListener('click', () => { state.lang = 'bn'; localStorage.setItem(LANG_KEY, 'bn'); applyLanguage(); });
   $('langEN').addEventListener('click', () => { state.lang = 'en'; localStorage.setItem(LANG_KEY, 'en'); applyLanguage(); });
 
-  $('fileInput').addEventListener('change', (e) => handleFileSelected(e.target.files[0]));
-  $('removeFileBtn').addEventListener('click', () => {
-    state.selectedFile = null;
-    state.fileKind = null;
-    state.detectedPages = 0;
-    state.isOffice = false;
-    $('fileInput').value = '';
-    renderSelectedFile();
-    updateReceipt();
-  });
+  $('fileInput').addEventListener('change', (e) => handleFilesSelected(e.target.files));
 
   const dz = $('dropzone');
   ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('is-drag'); }));
   ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('is-drag'); }));
   dz.addEventListener('drop', (e) => {
-    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) handleFileSelected(f);
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length > 0) handleFilesSelected(files);
   });
 
   $('sideSingleBtn').addEventListener('click', () => { state.duplex = false; updateDuplexVisibility(); updateReceipt(); });
@@ -628,17 +790,16 @@
 
   $('reuploadBtn').addEventListener('click', () => {
     if ($('mobileDock')) $('mobileDock').hidden = false;
-    state.selectedFile = null;
-    state.fileKind = null;
-    state.detectedPages = 0;
-    state.isOffice = false;
+    state.selectedFiles = [];
+    state.lastJobs = [];
+    state.lastBatchErrors = [];
     state.pageRange = '';
     $('fileInput').value = '';
     $('pageRangeInput').value = '';
     $('copiesInput').value = '1';
     $('confirmSection').hidden = true;
     $('uploadSection').hidden = false;
-    renderSelectedFile();
+    renderSelectedFiles();
     updateReceipt();
   });
 
