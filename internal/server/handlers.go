@@ -19,6 +19,7 @@ import (
 	"printdesk/internal/pricing"
 	"printdesk/internal/printer"
 	"printdesk/internal/store"
+	"printdesk/internal/updater"
 )
 
 type publicOptionDTO struct {
@@ -768,4 +769,37 @@ func (a *App) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, stats)
+}
+
+func (a *App) handleAdminUpdateCheck(w http.ResponseWriter, r *http.Request) {
+	includePre := r.URL.Query().Get("prerelease") != "0" && r.URL.Query().Get("prerelease") != "false"
+	res, err := updater.Check(r.Context(), includePre)
+	if err != nil {
+		writeErr(w, 502, err.Error())
+		return
+	}
+	writeJSON(w, 200, res)
+}
+
+func (a *App) handleAdminUpdateApply(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IncludePrerelease bool `json:"include_prerelease"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	res, err := updater.DownloadAndApply(r.Context(), body.IncludePrerelease)
+	if err != nil {
+		writeErr(w, 400, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{
+		"ok":             true,
+		"restarting":     true,
+		"latest_version": res.LatestVersion,
+	})
+	if a.OnRestart != nil {
+		go func() {
+			time.Sleep(400 * time.Millisecond)
+			a.OnRestart()
+		}()
+	}
 }

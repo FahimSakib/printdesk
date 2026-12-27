@@ -65,10 +65,17 @@ func main() {
 	tunnel := network.NewTunnelManager()
 	defer tunnel.Stop()
 
+	shutdownCh := make(chan struct{})
+	var shutdownOnce sync.Once
+	triggerShutdown := func() {
+		shutdownOnce.Do(func() { close(shutdownCh) })
+	}
+
 	app := &server.App{
-		Store:  st,
-		Worker: worker,
-		Tunnel: tunnel,
+		Store:     st,
+		Worker:    worker,
+		Tunnel:    tunnel,
+		OnRestart: triggerShutdown,
 	}
 
 	pubAddr := fmt.Sprintf("0.0.0.0:%d", settings.PublicPort)
@@ -104,12 +111,6 @@ func main() {
 			time.Sleep(350 * time.Millisecond)
 			platform.OpenAdminWindow(adminURL)
 		}()
-	}
-
-	shutdownCh := make(chan struct{})
-	var shutdownOnce sync.Once
-	triggerShutdown := func() {
-		shutdownOnce.Do(func() { close(shutdownCh) })
 	}
 
 	var trayWG sync.WaitGroup

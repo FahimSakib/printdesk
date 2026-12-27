@@ -13,9 +13,10 @@ import (
 
 // App bundles shared server dependencies.
 type App struct {
-	Store  *store.Store
-	Worker *jobs.Worker
-	Tunnel *network.TunnelManager
+	Store     *store.Store
+	Worker    *jobs.Worker
+	Tunnel    *network.TunnelManager
+	OnRestart func()
 }
 
 // NewPublicHandler serves ONLY customer-facing upload/quote/status endpoints.
@@ -95,6 +96,8 @@ func (a *App) NewAdminHandler() http.Handler {
 	mux.HandleFunc("POST /api/admin/tunnel/stop", a.handleAdminTunnelStop)
 	mux.HandleFunc("GET /api/admin/qr.png", a.handleAdminQR)
 	mux.HandleFunc("GET /api/admin/stats", a.handleAdminStats)
+	mux.HandleFunc("GET /api/admin/update/check", a.handleAdminUpdateCheck)
+	mux.HandleFunc("POST /api/admin/update/apply", a.handleAdminUpdateApply)
 
 	return securityHeaders(mux)
 }
