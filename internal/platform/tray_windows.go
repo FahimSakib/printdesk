@@ -158,46 +158,45 @@ func copyUTF16(dst []uint16, s string) {
 }
 
 func makeTrayIcon() (uintptr, bool) {
-	// 16x16 Specimen ink-blue badge (#1f4ea8) with a crisp oat-paper printed sheet glyph (#f7f4ee).
+	// 16x16 B2 duplex fold-back sheet mark matching assets/printdesk.ico.
 	const size = 16
-	const bg = uint32(0xFF1F4EA8) // ARGB
-	const fg = uint32(0xFFF7F4EE) // ARGB
-	const ink = uint32(0xFF162030)
+	const bg = uint32(0xFF1E1D1B)    // warm charcoal tile
+	const paper = uint32(0xFFF4EFE6) // ivory sheet
+	const blue = uint32(0xFF2D5CE6)  // cobalt duplex fold
+	const clear = uint32(0x00000000)
 
 	pixels := make([]uint32, size*size)
 	for y := 0; y < size; y++ {
 		for x := 0; x < size; x++ {
+			// Clip outer 4 single corner pixels for subtle rounded tile silhouette.
+			if (x == 0 || x == size-1) && (y == 0 || y == size-1) {
+				pixels[y*size+x] = clear
+				continue
+			}
 			pixels[y*size+x] = bg
 		}
 	}
-	// Outer sheet silhouette.
-	for y := 2; y <= 13; y++ {
-		for x := 3; x <= 12; x++ {
-			if y == 2 && x >= 10 {
+	// Vertical ivory sheet (x=4..11, y=3..12) with folded bottom-right corner.
+	for y := 3; y <= 12; y++ {
+		for x := 4; x <= 11; x++ {
+			if x >= 8 && y >= 9 {
+				if (x-8)+(y-9) <= 3 {
+					pixels[y*size+x] = blue
+				}
 				continue
 			}
-			pixels[y*size+x] = fg
+			pixels[y*size+x] = paper
 		}
 	}
-	// Folded corner hint and three horizontal rule lines representing printed text.
-	for y := 2; y <= 4; y++ {
-		for x := 10; x <= 12; x++ {
-			if y == 4 || x == 10 {
-				pixels[y*size+x] = bg
-			}
-		}
+	// Two crisp horizontal ink lines on the ivory face.
+	for x := 6; x <= 9; x++ {
+		pixels[5*size+x] = bg
 	}
-	for _, y := range []int{6, 8, 10} {
-		end := 10
-		if y == 10 {
-			end = 8
-		}
-		for x := 5; x <= end; x++ {
-			pixels[y*size+x] = ink
-		}
+	for x := 6; x <= 8; x++ {
+		pixels[7*size+x] = bg
 	}
 
-	mask := make([]byte, size*2) // 16 rows * 2 bytes/row (all zeros = opaque)
+	mask := make([]byte, size*2) // 16 rows * 2 bytes/row
 	hColor, _, _ := procCreateBitmap.Call(size, size, 1, 32, uintptr(unsafe.Pointer(&pixels[0])))
 	if hColor == 0 {
 		return 0, false
