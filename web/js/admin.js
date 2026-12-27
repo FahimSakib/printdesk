@@ -139,12 +139,19 @@
     $('adminBrand').textContent = state.settings.shop_name_en || state.settings.shop_name_bn || 'PrintDesk';
     const paused = Boolean(state.settings.uploads_paused);
     const pBtn = $('pauseToggleBtn');
-    pBtn.textContent = paused ? 'Resume uploads' : 'Pause uploads';
-    pBtn.className = paused ? 'btn btn--sm btn--paused' : 'btn btn--sm';
+    const pauseIcon = paused
+      ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`
+      : `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+    pBtn.innerHTML = `${pauseIcon}<span>${paused ? 'Resume uploads' : 'Pause uploads'}</span>`;
+    pBtn.className = paused ? 'btn btn--sm btn--icon btn--paused' : 'btn btn--sm btn--icon';
 
     const sBtn = $('soundToggleBtn');
     const snd = Boolean(state.settings.sound_enabled);
-    sBtn.textContent = snd ? 'Sound: On' : 'Sound: Off';
+    const soundIcon = snd
+      ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>`
+      : `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+    sBtn.innerHTML = `${soundIcon}<span>${snd ? 'Sound: On' : 'Sound: Off'}</span>`;
+    sBtn.className = 'btn btn--quiet btn--sm btn--icon';
     sBtn.setAttribute('aria-pressed', String(snd));
 
     $('modeIndicator').textContent = 'Mode: ' + (state.settings.global_mode === 'auto' ? 'Auto-print (Office queued)' : 'Approval queue');

@@ -82,7 +82,10 @@
           <div class="row-actions">
             <input type="search" id="queueSearch" class="queue-search" placeholder="Search #code or file…" aria-label="Search jobs">
             <span class="cell-meta" id="modeIndicator" style="display:none;">Mode: Approval queue</span>
-            <button type="button" class="btn btn--quiet btn--sm" id="refreshQueueBtn" title="Live updates are active — click to force refresh">Refresh</button>
+            <button type="button" class="btn btn--quiet btn--sm btn--icon" id="refreshQueueBtn" title="Live updates are active — click to force refresh">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
 
@@ -174,7 +177,10 @@
             <h1>Installed printers</h1>
             <p class="section-head__sub">Auto-detected from Windows with zero extra drivers. Override capabilities if a driver reports duplex or color incorrectly.</p>
           </div>
-          <button type="button" class="btn btn--quiet btn--sm" id="refreshPrintersBtn">Re-scan printers</button>
+          <button type="button" class="btn btn--quiet btn--sm btn--icon" id="refreshPrintersBtn">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span>Re-scan printers</span>
+          </button>
         </div>
         <div id="printersContainer"></div>
       </section>
@@ -193,7 +199,10 @@
             <span class="field__label">Active customer URL</span>
             <div class="url-box">
               <input id="activePublicURL" class="input input--mono" type="text" readonly>
-              <button type="button" class="btn btn--primary" id="copyUrlBtn">Copy</button>
+              <button type="button" class="btn btn--primary btn--icon" id="copyUrlBtn">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
               <a class="btn btn--quiet" id="openUrlLink" href="#" target="_blank" rel="noopener">Open</a>
             </div>
             <p class="field__hint" id="copyMsg" role="status"></p>
@@ -264,8 +273,14 @@
             </div>
             <p class="cell-meta" id="qrCaption" style="margin-top: var(--space-sm);"></p>
             <div class="form-actions" style="justify-content: center; margin-top: var(--space-md);">
-              <a class="btn btn--quiet btn--sm" id="qrDownloadLink" href="/api/admin/qr.png" download="printdesk-qr.png">Download PNG</a>
-              <button type="button" class="btn btn--primary btn--sm" id="qrPrintBtn">Print QR</button>
+              <a class="btn btn--quiet btn--sm btn--icon" id="qrDownloadLink" href="/api/admin/qr.png" download="printdesk-qr.png">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Download PNG</span>
+              </a>
+              <button type="button" class="btn btn--primary btn--sm btn--icon" id="qrPrintBtn">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print QR</span>
+              </button>
             </div>
           </div>
         </div>
