@@ -400,7 +400,7 @@ func (a *App) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 	jobList, _ := a.Store.ListJobs("all", 200)
 	opts, _ := a.Store.ListOptions(false)
 	printers, _ := a.effectivePrinters()
-	netStatus := a.Tunnel.Status(st.PublicPort, st.NetworkMode, st.PublicURLOverride)
+	netStatus := a.networkStatus(st)
 
 	writeJSON(w, 200, map[string]any{
 		"settings": st,
@@ -723,9 +723,17 @@ func (a *App) handleAdminPrune(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"removed": n})
 }
 
+func (a *App) networkStatus(st store.Settings) network.Status {
+	var tsSt network.TsnetStatus
+	if a.Tsnet != nil {
+		tsSt = a.Tsnet.Status()
+	}
+	return a.Tunnel.Status(st.PublicPort, st.NetworkMode, st.PublicURLOverride, tsSt)
+}
+
 func (a *App) handleAdminNetwork(w http.ResponseWriter, r *http.Request) {
 	st, _ := a.Store.GetSettings()
-	writeJSON(w, 200, a.Tunnel.Status(st.PublicPort, st.NetworkMode, st.PublicURLOverride))
+	writeJSON(w, 200, a.networkStatus(st))
 }
 
 func (a *App) handleAdminTunnelStart(w http.ResponseWriter, r *http.Request) {
@@ -736,20 +744,52 @@ func (a *App) handleAdminTunnelStart(w http.ResponseWriter, r *http.Request) {
 	}
 	st.NetworkMode = "tunnel"
 	_ = a.Store.SaveSettings(st)
-	writeJSON(w, 200, a.Tunnel.Status(st.PublicPort, st.NetworkMode, st.PublicURLOverride))
+	writeJSON(w, 200, a.networkStatus(st))
 }
 
 func (a *App) handleAdminTunnelStop(w http.ResponseWriter, r *http.Request) {
 	a.Tunnel.Stop()
 	st, _ := a.Store.GetSettings()
-	writeJSON(w, 200, a.Tunnel.Status(st.PublicPort, st.NetworkMode, st.PublicURLOverride))
+	writeJSON(w, 200, a.networkStatus(st))
+}
+
+func (a *App) handleAdminTailscaleStart(w http.ResponseWriter, r *http.Request) {
+	if a.Tsnet == nil || a.PublicHandler == nil {
+		writeErr(w, 500, "embedded Tailscale Funnel is not initialized")
+		return
+	}
+	var body struct {
+		Hostname string `json:"hostname"`
+		AuthKey  string `json:"auth_key"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := a.Tsnet.Start(body.Hostname, body.AuthKey, a.PublicHandler); err != nil {
+		writeErr(w, 400, err.Error())
+		return
+	}
+	st, _ := a.Store.GetSettings()
+	st.NetworkMode = "tailscale"
+	_ = a.Store.SaveSettings(st)
+	writeJSON(w, 200, a.networkStatus(st))
+}
+
+func (a *App) handleAdminTailscaleStop(w http.ResponseWriter, r *http.Request) {
+	if a.Tsnet != nil {
+		a.Tsnet.Stop()
+	}
+	st, _ := a.Store.GetSettings()
+	if st.NetworkMode == "tailscale" {
+		st.NetworkMode = "lan"
+		_ = a.Store.SaveSettings(st)
+	}
+	writeJSON(w, 200, a.networkStatus(st))
 }
 
 func (a *App) handleAdminQR(w http.ResponseWriter, r *http.Request) {
 	st, _ := a.Store.GetSettings()
 	urlStr := r.URL.Query().Get("url")
 	if urlStr == "" {
-		ns := a.Tunnel.Status(st.PublicPort, st.NetworkMode, st.PublicURLOverride)
+		ns := a.networkStatus(st)
 		urlStr = ns.EffectivePublicURL
 	}
 	png, err := network.GenerateQRPNG(urlStr, 320)

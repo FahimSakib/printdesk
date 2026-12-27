@@ -65,6 +65,9 @@ func main() {
 	tunnel := network.NewTunnelManager()
 	defer tunnel.Stop()
 
+	tsnetMgr := network.NewTsnetManager(filepath.Join(baseDir, "tsnet"))
+	defer tsnetMgr.Stop()
+
 	shutdownCh := make(chan struct{})
 	var shutdownOnce sync.Once
 	triggerShutdown := func() {
@@ -75,7 +78,18 @@ func main() {
 		Store:     st,
 		Worker:    worker,
 		Tunnel:    tunnel,
+		Tsnet:     tsnetMgr,
 		OnRestart: triggerShutdown,
+	}
+	pubHandler := app.NewPublicHandler()
+	app.PublicHandler = pubHandler
+
+	if settings.NetworkMode == "tailscale" {
+		go func() {
+			if err := tsnetMgr.Start("printdesk", "", pubHandler); err != nil {
+				log.Printf("tsnet auto-start skipped: %v", err)
+			}
+		}()
 	}
 
 	pubAddr := fmt.Sprintf("0.0.0.0:%d", settings.PublicPort)
@@ -83,7 +97,7 @@ func main() {
 
 	pubSrv := &http.Server{
 		Addr:              pubAddr,
-		Handler:           app.NewPublicHandler(),
+		Handler:           pubHandler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	admSrv := &http.Server{
@@ -145,7 +159,7 @@ func main() {
 				if err != nil {
 					return fmt.Sprintf("http://%s:%d", network.DetectLocalIP(), settings.PublicPort)
 				}
-				return tunnel.Status(s.PublicPort, s.NetworkMode, s.PublicURLOverride).EffectivePublicURL
+				return tunnel.Status(s.PublicPort, s.NetworkMode, s.PublicURLOverride, tsnetMgr.Status()).EffectivePublicURL
 			},
 			OnExit: triggerShutdown,
 		}, shutdownCh)
