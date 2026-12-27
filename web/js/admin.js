@@ -30,6 +30,16 @@
     return unit + (num % 1 === 0 ? Math.round(num) : num.toFixed(2));
   }
 
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('adminToast');
+    if (!el || !msg) return;
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.classList.remove('is-visible'); }, 2800);
+  }
+
   function showError(msg) {
     const el = $('globalError');
     if (!msg) {
@@ -542,10 +552,7 @@
           <input class="input" style="max-width:90px;" data-p-paper="${idx}" value="${escapeHtml(p.paper_size || 'A4')}">
         </td>
         <td>
-          <div class="row-actions">
-            <button type="button" class="btn btn--primary btn--sm" data-p-save="${idx}">Save</button>
-            <span class="cell-meta" data-p-msg="${idx}" role="status"></span>
-          </div>
+          <button type="button" class="btn btn--primary btn--sm" data-p-save="${idx}">Save</button>
         </td>
       </tr>
     `).join('');
@@ -604,8 +611,7 @@
             }),
           });
           await loadOverview();
-          const msg = $('printersContainer').querySelector(`[data-p-msg="${idx}"]`);
-          if (msg) msg.textContent = ovOn ? 'Saved (override on).' : 'Saved (using detected).';
+          showToast(ovOn ? `Saved ${p.name} (manual override on).` : `Saved ${p.name} (using detected capabilities).`);
         } catch (e) {
           showError(e.message);
         }
@@ -900,7 +906,8 @@
         });
       }
       resetOptionForm();
-      if ($('optTopMsg')) $('optTopMsg').textContent = 'Saved.';
+      if ($('optTopMsg')) $('optTopMsg').textContent = '';
+      showToast('Print option saved.');
       await loadOverview();
     } catch (err) {
       $('optFormMsg').textContent = err.message;
