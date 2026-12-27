@@ -3,6 +3,7 @@ package jobs
 import (
 	"encoding/json"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -129,7 +130,7 @@ func (w *Worker) processJob(jobID int64) {
 		cfgs, _ := w.st.ListPrinterConfigs()
 		merged := printer.MergeConfig(detected, cfgs)
 		for _, p := range merged {
-			if p.Name == job.PrinterName {
+			if strings.EqualFold(p.Name, job.PrinterName) {
 				printerSupportsColor = p.EffectiveColor
 				break
 			}

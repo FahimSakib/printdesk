@@ -323,10 +323,10 @@ func printPDFWithPDFium(dllPath string, req Request) (string, error) {
 	}
 
 	flags := uintptr(fpdfPrinting | fpdfAnnot)
-	// Always rasterize B&W jobs via PDFium's C++ bitmap renderer and clamp R==G==B per pixel.
-	// Do not gate on PrinterSupportsColor: drivers frequently misreport color capability and
-	// ignore dmColor=MONOCHROME, while FPDF_GRAYSCALE does not convert vector GDI calls.
-	forceGrayBitmap := req.ColorMode != "color"
+	// On color-capable printers, many consumer drivers ignore dmColor=MONOCHROME and PDFium's
+	// FPDF_GRAYSCALE flag does not convert vector GDI calls. Keep mono-only printers on fast
+	// vector PDFium, and force pure R==G==B bitmap grayscale only on color-capable printers.
+	forceGrayBitmap := req.ColorMode != "color" && req.PrinterSupportsColor
 	modeLabel := "PDFium vector"
 	if forceGrayBitmap {
 		modeLabel = "PDFium grayscale"
