@@ -119,6 +119,8 @@
     $('receiptSheetsLabel').textContent = t('receiptSheets');
     $('receiptTotalLabel').textContent = t('receiptTotal');
     $('submitBtn').textContent = t('submitBtn');
+    if ($('mobileSubmitBtn')) $('mobileSubmitBtn').textContent = t('submitBtn');
+    if ($('mobileDockMeta')) $('mobileDockMeta').textContent = t('receiptTotal');
     $('confirmHeading').textContent = t('confirmTitle');
     $('confirmStatusLabel').textContent = t('statusLabel');
     $('confirmPriceLabel').textContent = t('receiptTotal');
@@ -276,6 +278,8 @@
       $('receiptSheetsVal').textContent = '—';
       $('receiptTotalVal').textContent = '—';
       $('receiptBreakdown').textContent = '';
+      if ($('mobileDockPrice')) $('mobileDockPrice').textContent = '—';
+      if ($('mobileDockMeta')) $('mobileDockMeta').textContent = t('receiptTotal');
       return;
     }
 
@@ -284,6 +288,8 @@
       $('receiptSheetsVal').textContent = '—';
       $('receiptTotalVal').textContent = t('pricePendingShort');
       $('receiptBreakdown').textContent = t('pricePendingDetail');
+      if ($('mobileDockPrice')) $('mobileDockPrice').textContent = t('pricePendingShort');
+      if ($('mobileDockMeta')) $('mobileDockMeta').textContent = t('receiptTotal');
       return;
     }
 
@@ -296,6 +302,7 @@
       $('receiptBreakdown').textContent = state.lang === 'bn'
         ? `সঠিক রেঞ্জ দিন (১-${toLocalDigits(state.detectedPages)})`
         : `Enter a valid range (1-${state.detectedPages})`;
+      if ($('mobileDockPrice')) $('mobileDockPrice').textContent = '—';
       return;
     }
 
@@ -311,6 +318,8 @@
     $('receiptPagesVal').textContent = `${toLocalDigits(selCount)} ${t('pageWord')} × ${toLocalDigits(copies)}`;
     $('receiptSheetsVal').textContent = `${toLocalDigits(totalSheets)} ${t('sheetWord')}`;
     $('receiptTotalVal').textContent = formatMoney(total);
+    if ($('mobileDockPrice')) $('mobileDockPrice').textContent = formatMoney(total);
+    if ($('mobileDockMeta')) $('mobileDockMeta').textContent = `${t('receiptTotal')} (${toLocalDigits(selCount)} ${t('pageWord')})`;
 
     const parts = [];
     if (fullDuplex > 0) {
@@ -470,9 +479,11 @@
     fd.append('page_range', state.pageRange.trim());
 
     const btn = $('submitBtn');
+    const mBtn = $('mobileSubmitBtn');
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
     btn.textContent = t('submittingBtn');
+    if (mBtn) { mBtn.disabled = true; mBtn.textContent = t('submittingBtn'); }
 
     try {
       const res = await fetch('/api/public/upload', { method: 'POST', body: fd });
@@ -484,13 +495,16 @@
       state.lastJob = data.job;
       saveHistoryToken(data.job.token);
       renderConfirmation(data.job);
+      if ($('mobileDock')) $('mobileDock').hidden = true;
       await refreshHistory();
     } catch {
       $('formError').textContent = t('errUploadFailed');
     } finally {
-      btn.disabled = Boolean(state.config && state.config.uploads_paused);
+      const isPaused = Boolean(state.config && state.config.uploads_paused);
+      btn.disabled = isPaused;
       btn.removeAttribute('aria-busy');
       btn.textContent = t('submitBtn');
+      if (mBtn) { mBtn.disabled = isPaused; mBtn.textContent = t('submitBtn'); }
     }
   }
 
@@ -506,6 +520,7 @@
       const paused = Boolean(state.config.uploads_paused);
       $('pausedBanner').hidden = !paused;
       $('submitBtn').disabled = paused;
+      if ($('mobileSubmitBtn')) $('mobileSubmitBtn').disabled = paused;
       applyLanguage();
     } catch {
       $('configError').hidden = false;
@@ -566,6 +581,7 @@
   $('uploadForm').addEventListener('submit', handleSubmit);
 
   $('reuploadBtn').addEventListener('click', () => {
+    if ($('mobileDock')) $('mobileDock').hidden = false;
     state.selectedFile = null;
     state.fileKind = null;
     state.detectedPages = 0;
