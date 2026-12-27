@@ -470,6 +470,7 @@
         $('optAutoPrint').checked = Boolean(o.auto_print);
         $('optEnabled').checked = Boolean(o.enabled);
         $('optFormMsg').textContent = '';
+        setOptionFormOpen(true);
         $('optNameBN').focus();
       });
     });
@@ -485,6 +486,20 @@
         }
       });
     });
+    syncOptionActionButtons();
+  }
+
+  function syncOptionActionButtons() {
+    const isOpen = $('optFormPanel') && !$('optFormPanel').hidden;
+    if ($('optNewBtn')) $('optNewBtn').disabled = isOpen;
+    document.querySelectorAll('#optionsTableWrap [data-opt-edit], #optionsTableWrap [data-opt-del]').forEach((btn) => {
+      btn.disabled = isOpen;
+    });
+  }
+
+  function setOptionFormOpen(open) {
+    if ($('optFormPanel')) $('optFormPanel').hidden = !open;
+    syncOptionActionButtons();
   }
 
   function resetOptionForm() {
@@ -498,6 +513,7 @@
     $('optAutoPrint').checked = true;
     $('optEnabled').checked = true;
     $('optFormMsg').textContent = '';
+    setOptionFormOpen(false);
   }
 
   function renderPrinters() {
@@ -519,14 +535,17 @@
         </td>
         <td>
           <label class="check-row"><input type="checkbox" data-p-ov="${idx}" ${p.override_enabled ? 'checked' : ''}> Manual override</label>
-          <label class="check-row"><input type="checkbox" data-p-col="${idx}" ${p.effective_color ? 'checked' : ''}> Supports Color</label>
-          <label class="check-row"><input type="checkbox" data-p-dup="${idx}" ${p.effective_duplex ? 'checked' : ''}> Supports Auto-Duplex</label>
+          <label class="check-row" style="${p.override_enabled ? '' : 'opacity:0.55;'}"><input type="checkbox" data-p-col="${idx}" ${p.effective_color ? 'checked' : ''} ${p.override_enabled ? '' : 'disabled'}> Supports Color</label>
+          <label class="check-row" style="${p.override_enabled ? '' : 'opacity:0.55;'}"><input type="checkbox" data-p-dup="${idx}" ${p.effective_duplex ? 'checked' : ''} ${p.override_enabled ? '' : 'disabled'}> Supports Auto-Duplex</label>
         </td>
         <td>
           <input class="input" style="max-width:90px;" data-p-paper="${idx}" value="${escapeHtml(p.paper_size || 'A4')}">
         </td>
         <td>
-          <button type="button" class="btn btn--primary btn--sm" data-p-save="${idx}">Save</button>
+          <div class="row-actions">
+            <button type="button" class="btn btn--primary btn--sm" data-p-save="${idx}">Save</button>
+            <span class="cell-meta" data-p-msg="${idx}" role="status"></span>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -548,17 +567,36 @@
       </div>
     `;
 
+    el.querySelectorAll('[data-p-ov]').forEach((ov) => {
+      ov.addEventListener('change', () => {
+        const idx = Number(ov.dataset.pOv);
+        const p = state.printers[idx];
+        const col = el.querySelector(`[data-p-col="${idx}"]`);
+        const dup = el.querySelector(`[data-p-dup="${idx}"]`);
+        const enabled = ov.checked;
+        col.disabled = !enabled;
+        dup.disabled = !enabled;
+        col.parentElement.style.opacity = enabled ? '' : '0.55';
+        dup.parentElement.style.opacity = enabled ? '' : '0.55';
+        if (!enabled) {
+          col.checked = Boolean(p.detected_color);
+          dup.checked = Boolean(p.detected_duplex);
+        }
+      });
+    });
+
     el.querySelectorAll('[data-p-save]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const idx = Number(btn.dataset.pSave);
         const p = state.printers[idx];
+        const ovOn = el.querySelector(`[data-p-ov="${idx}"]`).checked;
         try {
           await api('/api/admin/printers', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               printer_name: p.name,
-              override_enabled: el.querySelector(`[data-p-ov="${idx}"]`).checked,
+              override_enabled: ovOn,
               supports_color: el.querySelector(`[data-p-col="${idx}"]`).checked,
               supports_duplex: el.querySelector(`[data-p-dup="${idx}"]`).checked,
               paper_size: el.querySelector(`[data-p-paper="${idx}"]`).value.trim() || 'A4',
@@ -566,6 +604,8 @@
             }),
           });
           await loadOverview();
+          const msg = $('printersContainer').querySelector(`[data-p-msg="${idx}"]`);
+          if (msg) msg.textContent = ovOn ? 'Saved (override on).' : 'Saved (using detected).';
         } catch (e) {
           showError(e.message);
         }
@@ -860,12 +900,21 @@
         });
       }
       resetOptionForm();
-      $('optFormMsg').textContent = 'Saved.';
+      if ($('optTopMsg')) $('optTopMsg').textContent = 'Saved.';
       await loadOverview();
     } catch (err) {
       $('optFormMsg').textContent = err.message;
     }
   });
+
+  if ($('optNewBtn')) {
+    $('optNewBtn').addEventListener('click', () => {
+      resetOptionForm();
+      if ($('optTopMsg')) $('optTopMsg').textContent = '';
+      setOptionFormOpen(true);
+      $('optNameBN').focus();
+    });
+  }
 
   $('optResetBtn').addEventListener('click', resetOptionForm);
 

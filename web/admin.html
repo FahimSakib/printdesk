@@ -98,11 +98,15 @@
             <h1>Print options &amp; pricing</h1>
             <p class="section-head__sub">Configure Bangla and English labels, assigned installed printers, and per-sheet rates (odd duplex page billed at the 1-sided rate).</p>
           </div>
+          <div class="row-actions">
+            <span class="cell-meta" id="optTopMsg" role="status"></span>
+            <button type="button" class="btn btn--primary btn--sm" id="optNewBtn">+ Add new print option</button>
+          </div>
         </div>
 
         <div id="optionsTableWrap" style="margin-bottom: var(--space-xl);"></div>
 
-        <div class="form-panel">
+        <div class="form-panel" id="optFormPanel" hidden>
           <h2 id="optFormHeading" style="margin-bottom: var(--space-md);">Add new print option</h2>
           <form id="optionForm" class="form-grid" novalidate>
             <input type="hidden" id="optId">
@@ -156,7 +160,7 @@
             </div>
             <div class="span-2 form-actions">
               <button type="submit" class="btn btn--primary" id="optSaveBtn">Save print option</button>
-              <button type="button" class="btn btn--quiet" id="optResetBtn">Clear form</button>
+              <button type="button" class="btn btn--quiet" id="optResetBtn">Cancel</button>
               <span class="cell-meta" id="optFormMsg" role="status"></span>
             </div>
           </form>
