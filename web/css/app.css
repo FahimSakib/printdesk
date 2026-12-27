@@ -1542,8 +1542,16 @@
   .brand__sub {
     display: none;
   }
-  .dropzone__cta {
-    display: none;
+  .dropzone {
+    padding: var(--space-sm) var(--space-md);
+    gap: var(--space-sm);
+  }
+  .dropzone__icon {
+    width: 36px;
+    height: 36px;
+  }
+  .dropzone__left {
+    gap: var(--space-sm);
   }
   .url-box {
     flex-direction: column;
