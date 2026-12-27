@@ -196,8 +196,9 @@
             <div class="field" style="margin-top: var(--space-lg);">
               <label class="field__label" for="netModeSelect">Connection mode</label>
               <select id="netModeSelect" class="select">
-                <option value="lan">Local Wi-Fi / LAN only (walk-in QR)</option>
-                <option value="tunnel">Zero-config Cloudflare Quick Tunnel (HTTPS)</option>
+                <option value="lan">Local Wi-Fi / LAN only (default — walk-in QR)</option>
+                <option value="tailscale">Built-in Tailscale Funnel (permanent HTTPS, no domain)</option>
+                <option value="tunnel">Zero-config Cloudflare Quick Tunnel (temporary URL)</option>
                 <option value="port_forward">Router port forwarding / custom public URL</option>
               </select>
             </div>
@@ -213,6 +214,27 @@
               <button type="button" class="btn btn--quiet" id="tunnelStopBtn" hidden>Stop tunnel</button>
             </div>
             <p class="field__hint" id="tunnelStatusText" style="margin-top: var(--space-xs);"></p>
+
+            <div style="margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule);">
+              <span class="field__label" style="display: block; margin-bottom: var(--space-2xs);">Built-in Tailscale Funnel (optional, permanent URL)</span>
+              <p class="cell-meta" style="margin-bottom: var(--space-sm);">LAN Wi-Fi remains the default. Use this only if customers need permanent HTTPS access on mobile data. Requires a free Tailscale account with MagicDNS, HTTPS Certificates, and Funnel enabled once in the Tailscale console.</p>
+              <div class="form-grid" style="margin-bottom: var(--space-sm);">
+                <div class="field">
+                  <label class="field__label" for="tsHostname">Hostname</label>
+                  <input id="tsHostname" class="input input--mono" type="text" value="printdesk" placeholder="printdesk">
+                </div>
+                <div class="field">
+                  <label class="field__label" for="tsAuthKey">Auth key (optional)</label>
+                  <input id="tsAuthKey" class="input input--mono" type="password" placeholder="Leave blank to sign in via browser">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn btn--accent btn--sm" id="tsStartBtn">Start Tailscale Funnel</button>
+                <button type="button" class="btn btn--quiet btn--sm" id="tsStopBtn" hidden>Stop Funnel</button>
+                <a class="btn btn--primary btn--sm" id="tsAuthLink" href="#" target="_blank" rel="noopener" hidden>Sign in to Tailscale</a>
+              </div>
+              <p class="field__hint" id="tsStatusText" style="margin-top: var(--space-xs);"></p>
+            </div>
           </div>
 
           <div class="form-panel" style="text-align: center;">

@@ -575,12 +575,54 @@
     if (n.tunnel_running) {
       $('tunnelStatusText').textContent = n.tunnel_url ? 'Tunnel running: ' + n.tunnel_url : 'Starting Cloudflare Quick Tunnel…';
     } else if (!n.tunnel_available) {
-      $('tunnelStatusText').textContent = 'cloudflared is not installed on this PC. LAN Wi-Fi QR and Router Port Forwarding work without it.';
+      $('tunnelStatusText').textContent = 'cloudflared is not installed on this PC. LAN Wi-Fi QR and built-in Tailscale Funnel work without it.';
     } else if (n.tunnel_error) {
       $('tunnelStatusText').textContent = n.tunnel_error;
     } else {
       $('tunnelStatusText').textContent = 'LAN URL ready: ' + n.lan_url;
     }
+
+    const ts = n.tailscale || {};
+    if ($('tsStartBtn')) $('tsStartBtn').hidden = Boolean(ts.running);
+    if ($('tsStopBtn')) $('tsStopBtn').hidden = !ts.running;
+    if ($('tsAuthLink')) {
+      $('tsAuthLink').hidden = !ts.auth_url;
+      if (ts.auth_url) $('tsAuthLink').href = ts.auth_url;
+    }
+    if ($('tsStatusText')) {
+      if (ts.connected && ts.url) {
+        $('tsStatusText').textContent = 'Funnel live (permanent URL): ' + ts.url;
+      } else if (ts.running && ts.auth_url) {
+        $('tsStatusText').textContent = 'Waiting for one-time Tailscale sign-in — click "Sign in to Tailscale".';
+      } else if (ts.running) {
+        $('tsStatusText').textContent = 'Connecting embedded Tailscale Funnel node…';
+      } else if (ts.error) {
+        $('tsStatusText').textContent = ts.error;
+      } else {
+        $('tsStatusText').textContent = 'Off (using LAN / selected mode).';
+      }
+    }
+    if (ts.running && !(ts.connected && ts.url)) ensureTsPolling();
+  }
+
+  let tsPollTimer = null;
+  function ensureTsPolling() {
+    if (tsPollTimer) return;
+    tsPollTimer = setInterval(async () => {
+      try {
+        const net = await api('/api/admin/network');
+        state.network = net;
+        renderNetwork();
+        const ts = net.tailscale || {};
+        if (!ts.running || (ts.connected && ts.url)) {
+          clearInterval(tsPollTimer);
+          tsPollTimer = null;
+        }
+      } catch {
+        clearInterval(tsPollTimer);
+        tsPollTimer = null;
+      }
+    }, 2000);
   }
 
   function renderSettings() {
@@ -677,6 +719,37 @@
       renderQueue();
     });
   }
+  if ($('tsStartBtn')) {
+    $('tsStartBtn').addEventListener('click', async () => {
+      const hostname = ($('tsHostname').value || 'printdesk').trim();
+      const authKey = ($('tsAuthKey').value || '').trim();
+      $('tsStatusText').textContent = 'Starting embedded Tailscale Funnel…';
+      try {
+        state.network = await api('/api/admin/tailscale/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hostname, auth_key: authKey }),
+        });
+        $('tsAuthKey').value = '';
+        await loadOverview();
+        ensureTsPolling();
+      } catch (err) {
+        $('tsStatusText').textContent = err.message;
+      }
+    });
+  }
+
+  if ($('tsStopBtn')) {
+    $('tsStopBtn').addEventListener('click', async () => {
+      try {
+        state.network = await api('/api/admin/tailscale/stop', { method: 'POST' });
+        await loadOverview();
+      } catch (err) {
+        $('tsStatusText').textContent = err.message;
+      }
+    });
+  }
+
   if ($('qrPrintBtn')) {
     $('qrPrintBtn').addEventListener('click', () => {
       const url = $('activePublicURL').value || '';
