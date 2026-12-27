@@ -81,12 +81,23 @@
               <div class="dropzone" id="dropzone">
                 <input id="fileInput" class="dropzone__input" type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.odt,.ods,.odp,.txt,.csv">
-                <span class="dropzone__cta" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                  <span id="dropTitle">ফাইল বাছুন</span>
-                </span>
-                <span class="dropzone__hint" id="dropHint">PDF, ছবি, DOC, XLS, PPT, TXT</span>
-                <span class="dropzone__hint mono" id="maxSizeHint"></span>
+                <div class="dropzone__left">
+                  <svg class="dropzone__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 6h16l10 10v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z"/>
+                    <path d="M28 6v10h10"/>
+                    <path d="M17 31v4h14v-4"/>
+                    <path d="M24 30V20"/>
+                    <path d="M19 25l5-5 5 5"/>
+                  </svg>
+                  <div class="dropzone__text">
+                    <span class="dropzone__title" id="dropTitle">ফাইল বাছুন</span>
+                    <div class="dropzone__meta">
+                      <span class="dropzone__hint" id="dropHint">PDF, ছবি, DOC, XLS, PPT, TXT</span>
+                      <span class="dropzone__hint mono" id="maxSizeHint"></span>
+                    </div>
+                  </div>
+                </div>
+                <span class="dropzone__cta" id="dropCta" aria-hidden="true">ব্রাউজ</span>
               </div>
               <div id="selectedFileBox" class="selected-file" hidden>
                 <div>

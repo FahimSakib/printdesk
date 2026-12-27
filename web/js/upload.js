@@ -101,6 +101,7 @@
     $('stepFileLabel').textContent = t('stepFile');
     $('dropTitle').textContent = t('dropTitle');
     $('dropHint').textContent = t('dropHint');
+    if ($('dropCta')) $('dropCta').textContent = t('dropCta');
     $('removeFileBtn').textContent = t('removeFile');
     $('stepOptionLabel').textContent = t('stepOption');
     $('stepSettingsLabel').textContent = t('stepSettings');
