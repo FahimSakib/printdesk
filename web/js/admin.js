@@ -480,6 +480,7 @@
         $('optAutoPrint').checked = Boolean(o.auto_print);
         $('optEnabled').checked = Boolean(o.enabled);
         $('optFormMsg').textContent = '';
+        syncOptionCapabilities(false);
         setOptionFormOpen(true);
         $('optNameBN').focus();
       });
@@ -507,6 +508,32 @@
     });
   }
 
+  function syncOptionCapabilities(autoSet = false) {
+    const printerName = $('optPrinter').value;
+    const p = state.printers.find((x) => x.name === printerName);
+    if (!p) return;
+
+    const dupChk = $('optAllowDuplex');
+    const dupPrice = $('optPriceDuplex');
+    const canDup = Boolean(p.effective_duplex);
+    dupChk.disabled = !canDup;
+    dupChk.parentElement.style.opacity = canDup ? '' : '0.55';
+    if (!canDup) {
+      dupChk.checked = false;
+    } else if (autoSet) {
+      dupChk.checked = true;
+    }
+    dupPrice.disabled = !canDup || !dupChk.checked;
+
+    const colOpt = $('optColorMode').querySelector('option[value="color"]');
+    if (colOpt) {
+      colOpt.disabled = !p.effective_color;
+      if (!p.effective_color && $('optColorMode').value === 'color') {
+        $('optColorMode').value = 'bw';
+      }
+    }
+  }
+
   function setOptionFormOpen(open) {
     if ($('optFormPanel')) $('optFormPanel').hidden = !open;
     syncOptionActionButtons();
@@ -523,6 +550,7 @@
     $('optAutoPrint').checked = true;
     $('optEnabled').checked = true;
     $('optFormMsg').textContent = '';
+    syncOptionCapabilities(true);
     setOptionFormOpen(false);
   }
 
@@ -918,10 +946,14 @@
     $('optNewBtn').addEventListener('click', () => {
       resetOptionForm();
       if ($('optTopMsg')) $('optTopMsg').textContent = '';
+      syncOptionCapabilities(true);
       setOptionFormOpen(true);
       $('optNameBN').focus();
     });
   }
+
+  $('optPrinter').addEventListener('change', () => syncOptionCapabilities(true));
+  $('optAllowDuplex').addEventListener('change', () => syncOptionCapabilities(false));
 
   $('optResetBtn').addEventListener('click', resetOptionForm);
 
