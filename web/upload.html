@@ -70,7 +70,7 @@
       <section id="uploadSection">
         <div class="upload-hero">
           <h1 id="heroTitle">ফাইল আপলোড করুন, সাথে সাথে মূল্য দেখুন</h1>
-          <p id="heroSubtitle">পিডিএফ, ছবি অথবা অফিস ডকুমেন্ট নির্বাচন করুন। আপনার পছন্দের প্রিন্ট অপশন অনুযায়ী মোট খরচ আগেই দেখাবে।</p>
+          <p id="heroSubtitle">PDF, ছবি বা অফিস ফাইল বাছুন। খরচ আগেই হিসাব করুন।</p>
         </div>
 
         <form id="uploadForm" class="upload-grid" novalidate>
@@ -91,10 +91,8 @@
                   </svg>
                   <div class="dropzone__text">
                     <span class="dropzone__title" id="dropTitle">ফাইল বাছুন</span>
-                    <div class="dropzone__meta">
-                      <span class="dropzone__hint" id="dropHint">PDF, ছবি, DOC, XLS, PPT, TXT</span>
-                      <span class="dropzone__hint mono" id="maxSizeHint"></span>
-                    </div>
+                    <span class="dropzone__hint" id="dropHint">PDF, ছবি, DOC, XLS, PPT, TXT</span>
+                    <span class="dropzone__hint mono" id="maxSizeHint"></span>
                   </div>
                 </div>
               </div>
@@ -103,7 +101,10 @@
                   <div class="selected-file__name" id="selectedFileName"></div>
                   <div class="selected-file__meta" id="selectedFileMeta"></div>
                 </div>
-                <button type="button" class="btn btn--quiet btn--sm" id="removeFileBtn">মুছুন</button>
+                <button type="button" class="btn btn--danger btn--sm btn--icon" id="removeFileBtn">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  <span id="removeFileText">মুছুন</span>
+                </button>
               </div>
             </div>
 

@@ -2,7 +2,7 @@ window.PRINTDESK_I18N = {
   bn: {
     pageTitle: 'প্রিন্ট করুন',
     heroTitle: 'ফাইল আপলোড করুন, সাথে সাথে মূল্য দেখুন',
-    heroSubtitle: 'PDF, ছবি বা অফিস ফাইল বাছুন — খরচ আগেই দেখাবে।',
+    heroSubtitle: 'PDF, ছবি বা অফিস ফাইল বাছুন। খরচ আগেই হিসাব করুন।',
     pausedTitle: 'সাময়িকভাবে নতুন আপলোড বন্ধ আছে',
     pausedBody: 'দোকানদার পুনরায় চালু করলে আবার আপলোড করতে পারবেন।',
     stepFile: '১. ফাইল নির্বাচন করুন',
@@ -74,7 +74,7 @@ window.PRINTDESK_I18N = {
   en: {
     pageTitle: 'Print Upload',
     heroTitle: 'Upload a file and see the exact cost',
-    heroSubtitle: 'Pick a PDF, image, or Office file — total price updates live.',
+    heroSubtitle: 'Pick a PDF, image, or Office file. Check the cost upfront.',
     pausedTitle: 'New uploads are temporarily paused',
     pausedBody: 'Please try again once the shop operator resumes uploads.',
     stepFile: '1. Choose file',

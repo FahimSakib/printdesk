@@ -101,7 +101,8 @@
     $('stepFileLabel').textContent = t('stepFile');
     $('dropTitle').textContent = t('dropTitle');
     $('dropHint').textContent = t('dropHint');
-    $('removeFileBtn').textContent = t('removeFile');
+    if ($('removeFileText')) $('removeFileText').textContent = t('removeFile');
+    else $('removeFileBtn').textContent = t('removeFile');
     $('stepOptionLabel').textContent = t('stepOption');
     $('stepSettingsLabel').textContent = t('stepSettings');
     $('printSideLabel').textContent = t('printSideLabel');
@@ -176,7 +177,9 @@
             </div>
           </div>
           <div class="option-row__price">
-            ${formatMoney(o.price_single)} / ${t('singleRateLabel')}
+            <span class="option-row__price-main">
+              <span class="option-row__amount">${formatMoney(o.price_single)}</span><span class="option-row__unit">/${t('singleRateLabel')}</span>
+            </span>
             <span class="option-row__price-sub">${duplexSub}</span>
           </div>
         </label>
