@@ -528,8 +528,10 @@
     const colOpt = $('optColorMode').querySelector('option[value="color"]');
     if (colOpt) {
       colOpt.disabled = !p.effective_color;
-      if (!p.effective_color && $('optColorMode').value === 'color') {
+      if (!p.effective_color) {
         $('optColorMode').value = 'bw';
+      } else if (autoSet) {
+        $('optColorMode').value = 'color';
       }
     }
   }
