@@ -55,3 +55,28 @@ func TestStoreSeedJobsAndStats(t *testing.T) {
 		t.Fatalf("public lookup mismatch: %+v err=%v", pub, err)
 	}
 }
+
+func TestSaveSettingsTailscaleMode(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(filepath.Join(dir, "test.sqlite"), filepath.Join(dir, "uploads"))
+	if err != nil {
+		t.Fatalf("open failed: %v", err)
+	}
+	defer st.Close()
+
+	s, err := st.GetSettings()
+	if err != nil {
+		t.Fatalf("get settings: %v", err)
+	}
+	s.NetworkMode = "tailscale"
+	if err := st.SaveSettings(s); err != nil {
+		t.Fatalf("save settings: %v", err)
+	}
+	got, err := st.GetSettings()
+	if err != nil {
+		t.Fatalf("reload settings: %v", err)
+	}
+	if got.NetworkMode != "tailscale" {
+		t.Fatalf("expected network_mode=tailscale, got %q", got.NetworkMode)
+	}
+}

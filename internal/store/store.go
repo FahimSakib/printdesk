@@ -27,7 +27,7 @@ type Settings struct {
 	RetentionDays     int    `json:"retention_days"`
 	PublicPort        int    `json:"public_port"`
 	AdminPort         int    `json:"admin_port"`
-	NetworkMode       string `json:"network_mode"` // "lan" | "tunnel" | "port_forward"
+	NetworkMode       string `json:"network_mode"` // "lan" | "tunnel" | "tailscale" | "port_forward"
 	PublicURLOverride string `json:"public_url_override"`
 	AutostartEnabled  bool   `json:"autostart_enabled"`
 	DefaultLang       string `json:"default_lang"` // "bn" | "en"
@@ -408,7 +408,7 @@ func (s *Store) SaveSettings(st Settings) error {
 	if st.GlobalMode != "auto" {
 		st.GlobalMode = "approval"
 	}
-	if st.NetworkMode != "tunnel" && st.NetworkMode != "port_forward" {
+	if st.NetworkMode != "tunnel" && st.NetworkMode != "tailscale" && st.NetworkMode != "port_forward" {
 		st.NetworkMode = "lan"
 	}
 	if st.DefaultLang != "en" {
