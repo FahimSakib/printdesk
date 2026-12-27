@@ -480,21 +480,46 @@
 
     const btn = $('submitBtn');
     const mBtn = $('mobileSubmitBtn');
+    const progWrap = $('uploadProgressWrap');
+    const progFill = $('uploadProgressFill');
+    const progLbl = $('uploadProgressLabel');
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
     btn.textContent = t('submittingBtn');
     if (mBtn) { mBtn.disabled = true; mBtn.textContent = t('submittingBtn'); }
+    if (progWrap) {
+      progWrap.hidden = false;
+      progFill.style.transform = 'scaleX(0)';
+      progLbl.textContent = toLocalDigits(0) + '%';
+    }
 
     try {
-      const res = await fetch('/api/public/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        $('formError').textContent = data.error || t('errUploadFailed');
+      const result = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/public/upload');
+        xhr.upload.onprogress = (ev) => {
+          if (!ev.lengthComputable) return;
+          const pct = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
+          if (progFill) progFill.style.transform = `scaleX(${pct / 100})`;
+          if (progLbl) progLbl.textContent = toLocalDigits(pct) + '%';
+          if (mBtn) mBtn.textContent = toLocalDigits(pct) + '%';
+          btn.textContent = `${t('submittingBtn')} ${toLocalDigits(pct)}%`;
+        };
+        xhr.onload = () => {
+          let data = {};
+          try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
+          resolve({ ok: xhr.status >= 200 && xhr.status < 300, data });
+        };
+        xhr.onerror = () => reject(new Error('network error'));
+        xhr.send(fd);
+      });
+      if (!result.ok) {
+        $('formError').textContent = result.data.error || t('errUploadFailed');
         return;
       }
-      state.lastJob = data.job;
-      saveHistoryToken(data.job.token);
-      renderConfirmation(data.job);
+      state.lastJob = result.data.job;
+      saveHistoryToken(result.data.job.token);
+      renderConfirmation(result.data.job);
       if ($('mobileDock')) $('mobileDock').hidden = true;
       await refreshHistory();
     } catch {
@@ -505,10 +530,13 @@
       btn.removeAttribute('aria-busy');
       btn.textContent = t('submitBtn');
       if (mBtn) { mBtn.disabled = isPaused; mBtn.textContent = t('submitBtn'); }
+      if (progWrap) progWrap.hidden = true;
     }
   }
 
   async function loadConfig() {
+    const bar = $('topLoadBar');
+    if (bar) bar.hidden = false;
     try {
       const res = await fetch('/api/public/config', { cache: 'no-store' });
       if (!res.ok) throw new Error('config failed');
@@ -525,6 +553,8 @@
     } catch {
       $('configError').hidden = false;
       $('configError').textContent = t('errConfigFailed');
+    } finally {
+      if (bar) bar.hidden = true;
     }
   }
 

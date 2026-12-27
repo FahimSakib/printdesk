@@ -7,10 +7,12 @@
   <meta name="description" content="Upload PDF, image, or Office files for printing with live pricing and order tracking.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&family=Geist+Mono:wght@400&family=Geist:wght@400;500&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&family=Geist+Mono:wght@400&family=Geist:wght@400;500&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&family=Geist+Mono:wght@400&family=Geist:wght@400;500&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
+  <div id="topLoadBar" class="load-bar" aria-hidden="true"></div>
   <div class="shell">
     <a class="skip visually-hidden" href="#main">Skip to content</a>
 
@@ -161,6 +163,10 @@
             </div>
             <p class="receipt__breakdown" id="receiptBreakdown"></p>
 
+            <div id="uploadProgressWrap" class="upload-progress" hidden aria-live="polite">
+              <div class="upload-progress__track"><div id="uploadProgressFill" class="upload-progress__fill"></div></div>
+              <span id="uploadProgressLabel" class="upload-progress__label">0%</span>
+            </div>
             <button type="submit" class="btn btn--primary btn--lg btn--full" id="submitBtn">প্রিন্ট অনুরোধ পাঠান</button>
             <p class="receipt__status" id="formError" role="alert" aria-live="polite"></p>
           </aside>
