@@ -1,0 +1,16 @@
+# Runtime data & customer uploads (never commit customer files or SQLite DB)
+printdesk-data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Local env & temp
+.env
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Optional: uncomment if you prefer attaching binaries to GitHub Releases instead of committing them
+# dist/
