@@ -1072,6 +1072,10 @@
     });
   }
 
+  if ($('goOptionsLink')) {
+    $('goOptionsLink').addEventListener('click', () => switchTab('options'));
+  }
+
   $('pruneBtn').addEventListener('click', async () => {
     try {
       const res = await api('/api/admin/prune', { method: 'POST' });

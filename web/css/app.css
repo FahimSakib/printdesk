@@ -1527,6 +1527,23 @@
 }
 
 /* Non-shifting floating toast notification */
+.link-inline {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link-inline:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .toast {
   position: fixed;
   right: var(--space-lg);
