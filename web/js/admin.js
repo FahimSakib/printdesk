@@ -81,7 +81,7 @@
 
   function switchTab(tab) {
     state.tab = tab;
-    ['queue', 'options', 'printers', 'network', 'settings'].forEach((t) => {
+    ['queue', 'options', 'printers', 'network', 'stats', 'settings'].forEach((t) => {
       const btn = $('tab-' + t);
       const panel = $('panel-' + t);
       const active = t === tab;
@@ -754,6 +754,10 @@
     $('setRetention').value = String(s.retention_days || 0);
     $('setAutostart').checked = Boolean(s.autostart_enabled);
     $('setSound').checked = Boolean(s.sound_enabled);
+    $('setAutoMaxSheets').value = String(s.auto_max_sheets ?? 20);
+    $('setAutoMaxPrice').value = String(s.auto_max_price ?? 100);
+    $('setAutoMaxCopies').value = String(s.auto_max_copies ?? 5);
+    $('setAutoHoldImages').checked = Boolean(s.auto_hold_images);
   }
 
   function renderStatsTable() {
@@ -819,7 +823,7 @@
   }
 
   // Event wiring
-  ['queue', 'options', 'printers', 'network', 'settings'].forEach((t) => {
+  ['queue', 'options', 'printers', 'network', 'stats', 'settings'].forEach((t) => {
     $('tab-' + t).addEventListener('click', () => switchTab(t));
   });
 
@@ -1027,6 +1031,10 @@
       retention_days: Number($('setRetention').value || 0),
       autostart_enabled: $('setAutostart').checked,
       sound_enabled: $('setSound').checked,
+      auto_max_sheets: Math.max(0, Number($('setAutoMaxSheets').value || 0)),
+      auto_max_price: Math.max(0, Number($('setAutoMaxPrice').value || 0)),
+      auto_max_copies: Math.max(0, Number($('setAutoMaxCopies').value || 0)),
+      auto_hold_images: $('setAutoHoldImages').checked,
     };
     try {
       await api('/api/admin/settings', {
@@ -1034,7 +1042,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(next),
       });
-      $('settingsMsg').textContent = 'Settings saved.';
+      $('settingsMsg').textContent = '';
+      showToast('Settings saved.');
       await loadOverview();
     } catch (err) {
       $('settingsMsg').textContent = err.message;

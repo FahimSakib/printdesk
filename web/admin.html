@@ -33,8 +33,11 @@
           <button type="button" class="tab-btn" role="tab" id="tab-network" aria-selected="false" aria-controls="panel-network">
             Public Link
           </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-stats" aria-selected="false" aria-controls="panel-stats">
+            Stats
+          </button>
           <button type="button" class="tab-btn" role="tab" id="tab-settings" aria-selected="false" aria-controls="panel-settings">
-            Settings &amp; Stats
+            Settings
           </button>
         </nav>
 
@@ -286,81 +289,113 @@
         </div>
       </section>
 
-      <!-- TAB 5: SETTINGS & STATS -->
+      <!-- TAB 5: STATS -->
+      <section id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+        <div class="section-head">
+          <h1>Print statistics (SQLite)</h1>
+          <span class="section-head__sub">Live totals from jobs stored on this PC.</span>
+        </div>
+        <div id="statsTableWrap"></div>
+      </section>
+
+      <!-- TAB 6: SETTINGS -->
       <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-        <div class="panel-grid">
-          <div class="form-panel">
-            <h1 style="margin-bottom: var(--space-md);">Shop settings</h1>
-            <form id="settingsForm" class="form-grid" novalidate>
-              <div class="field">
-                <label class="field__label" for="setShopBN">Shop name (বাংলা)</label>
-                <input id="setShopBN" class="input" type="text">
+        <form id="settingsForm" novalidate>
+          <div class="panel-grid">
+            <div class="form-panel">
+              <h1 style="margin-bottom: var(--space-md);">Shop settings</h1>
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field__label" for="setShopBN">Shop name (বাংলা)</label>
+                  <input id="setShopBN" class="input" type="text">
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setShopEN">Shop name (English)</label>
+                  <input id="setShopEN" class="input" type="text">
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setPriceUnit">Price symbol</label>
+                  <input id="setPriceUnit" class="input" type="text">
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setDefaultLang">Default public language</label>
+                  <select id="setDefaultLang" class="select">
+                    <option value="bn">বাংলা (Bangla)</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+                <div class="field span-2">
+                  <label class="field__label" for="setGlobalMode">Job handling mode</label>
+                  <select id="setGlobalMode" class="select">
+                    <option value="approval">Manual approval queue (review &amp; collect payment first)</option>
+                    <option value="auto">Auto-print PDF &amp; images (Office docs always go to review)</option>
+                  </select>
+                </div>
+                <div class="field span-2">
+                  <label class="field__label" for="setUploadDir">Local upload folder on this PC</label>
+                  <input id="setUploadDir" class="input input--mono" type="text">
+                  <span class="field__hint">Files are saved inside date subfolders (YYYY-MM-DD).</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setMaxMB">Max upload size (MB)</label>
+                  <input id="setMaxMB" class="input input--mono" type="number" min="1" max="500">
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setRetention">Auto-delete files after (days, 0 = off)</label>
+                  <input id="setRetention" class="input input--mono" type="number" min="0" max="3650">
+                </div>
+                <div class="field span-2">
+                  <label class="check-row"><input type="checkbox" id="setAutostart"> Start automatically when Windows boots (minimized to background)</label>
+                  <label class="check-row"><input type="checkbox" id="setSound"> Play sound chime when a new print job arrives</label>
+                </div>
               </div>
-              <div class="field">
-                <label class="field__label" for="setShopEN">Shop name (English)</label>
-                <input id="setShopEN" class="input" type="text">
-              </div>
-              <div class="field">
-                <label class="field__label" for="setPriceUnit">Price symbol</label>
-                <input id="setPriceUnit" class="input" type="text">
-              </div>
-              <div class="field">
-                <label class="field__label" for="setDefaultLang">Default public language</label>
-                <select id="setDefaultLang" class="select">
-                  <option value="bn">বাংলা (Bangla)</option>
-                  <option value="en">English</option>
-                </select>
-              </div>
-              <div class="field span-2">
-                <label class="field__label" for="setGlobalMode">Job handling mode</label>
-                <select id="setGlobalMode" class="select">
-                  <option value="approval">Manual approval queue (review &amp; collect payment first)</option>
-                  <option value="auto">Auto-print PDF &amp; images (Office docs always go to review)</option>
-                </select>
-              </div>
-              <div class="field span-2">
-                <label class="field__label" for="setUploadDir">Local upload folder on this PC</label>
-                <input id="setUploadDir" class="input input--mono" type="text">
-                <span class="field__hint">Files are saved inside date subfolders (YYYY-MM-DD).</span>
-              </div>
-              <div class="field">
-                <label class="field__label" for="setMaxMB">Max upload size (MB)</label>
-                <input id="setMaxMB" class="input input--mono" type="number" min="1" max="500">
-              </div>
-              <div class="field">
-                <label class="field__label" for="setRetention">Auto-delete files after (days, 0 = off)</label>
-                <input id="setRetention" class="input input--mono" type="number" min="0" max="3650">
-              </div>
-              <div class="field span-2">
-                <label class="check-row"><input type="checkbox" id="setAutostart"> Start automatically when Windows boots (minimized to background)</label>
-                <label class="check-row"><input type="checkbox" id="setSound"> Play sound chime when a new print job arrives</label>
-              </div>
-              <div class="span-2 form-actions">
-                <button type="submit" class="btn btn--primary">Save settings</button>
-                <button type="button" class="btn btn--quiet" id="pruneBtn">Clean old files now</button>
-                <span class="cell-meta" id="settingsMsg" role="status"></span>
-              </div>
-            </form>
-          </div>
+            </div>
 
-          <div class="form-panel">
-            <h2 style="margin-bottom: var(--space-md);">Print statistics (SQLite)</h2>
-            <div id="statsTableWrap"></div>
-
-            <div style="margin-top: var(--space-xl); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule);">
-              <h2 style="margin-bottom: var(--space-xs);">App updates (GitHub Releases)</h2>
-              <p class="cell-meta" style="margin-bottom: var(--space-sm);">Current version: <span class="mono" id="updCurrentVer">0.0.0-dev</span></p>
-              <label class="check-row" style="margin-bottom: var(--space-sm);">
-                <input type="checkbox" id="updIncludeBeta" checked> Include beta releases (0.0.x)
-              </label>
-              <div class="form-actions">
-                <button type="button" class="btn btn--quiet btn--sm" id="updCheckBtn">Check for updates</button>
-                <button type="button" class="btn btn--primary btn--sm" id="updApplyBtn" hidden>Download &amp; restart</button>
+            <div class="form-panel">
+              <h2 style="margin-bottom: var(--space-2xs);">Auto-print approval rules</h2>
+              <p class="cell-meta" style="margin-bottom: var(--space-md);">Jobs exceeding these limits are held as <strong>Needs review</strong> instead of auto-printing. Applies only when Job handling mode is set to <strong>Auto-print</strong>; set <code>0</code> to disable a limit.</p>
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field__label" for="setAutoMaxSheets">Max sheets (0 = off)</label>
+                  <input id="setAutoMaxSheets" class="input input--mono" type="number" min="0" max="10000">
+                  <span class="field__hint">Default: 20 sheets</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setAutoMaxPrice">Max total price (0 = off)</label>
+                  <input id="setAutoMaxPrice" class="input input--mono" type="number" min="0" step="0.5">
+                  <span class="field__hint">Default: 100</span>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="setAutoMaxCopies">Max copies (0 = off)</label>
+                  <input id="setAutoMaxCopies" class="input input--mono" type="number" min="0" max="500">
+                  <span class="field__hint">Default: 5 copies</span>
+                </div>
+                <div class="field span-2">
+                  <label class="check-row"><input type="checkbox" id="setAutoHoldImages"> Hold image files for approval before printing</label>
+                </div>
               </div>
-              <p class="field__hint" id="updStatusMsg" role="status" style="margin-top: var(--space-xs);"></p>
-              <p class="cell-meta" id="updNotes" style="margin-top: var(--space-xs); white-space: pre-wrap;" hidden></p>
             </div>
           </div>
+
+          <div class="form-actions" style="margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule);">
+            <button type="submit" class="btn btn--primary">Save settings</button>
+            <button type="button" class="btn btn--quiet" id="pruneBtn">Clean old files now</button>
+            <span class="cell-meta" id="settingsMsg" role="status"></span>
+          </div>
+        </form>
+
+        <div class="form-panel" style="margin-top: var(--space-xl);">
+          <h2 style="margin-bottom: var(--space-xs);">App updates (GitHub Releases)</h2>
+          <p class="cell-meta" style="margin-bottom: var(--space-sm);">Current version: <span class="mono" id="updCurrentVer">0.0.0-dev</span></p>
+          <label class="check-row" style="margin-bottom: var(--space-sm);">
+            <input type="checkbox" id="updIncludeBeta" checked> Include beta releases (0.0.x)
+          </label>
+          <div class="form-actions">
+            <button type="button" class="btn btn--quiet btn--sm" id="updCheckBtn">Check for updates</button>
+            <button type="button" class="btn btn--primary btn--sm" id="updApplyBtn" hidden>Download &amp; restart</button>
+          </div>
+          <p class="field__hint" id="updStatusMsg" role="status" style="margin-top: var(--space-xs);"></p>
+          <p class="cell-meta" id="updNotes" style="margin-top: var(--space-xs); white-space: pre-wrap;" hidden></p>
         </div>
       </section>
     </main>
