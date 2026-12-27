@@ -69,6 +69,7 @@ func TestSaveSettingsTailscaleMode(t *testing.T) {
 		t.Fatalf("get settings: %v", err)
 	}
 	s.NetworkMode = "tailscale"
+	s.TailscaleHostname = "myshop"
 	if err := st.SaveSettings(s); err != nil {
 		t.Fatalf("save settings: %v", err)
 	}
@@ -76,7 +77,39 @@ func TestSaveSettingsTailscaleMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload settings: %v", err)
 	}
-	if got.NetworkMode != "tailscale" {
-		t.Fatalf("expected network_mode=tailscale, got %q", got.NetworkMode)
+	if got.NetworkMode != "tailscale" || got.TailscaleHostname != "myshop" {
+		t.Fatalf("unexpected settings: mode=%q host=%q", got.NetworkMode, got.TailscaleHostname)
+	}
+}
+
+func TestManualReviewClearsNeedsReviewAndCodesDoNotReuse(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(filepath.Join(dir, "test.sqlite"), filepath.Join(dir, "uploads"))
+	if err != nil {
+		t.Fatalf("open failed: %v", err)
+	}
+	defer st.Close()
+
+	opts, _ := st.ListOptions(true)
+	j1, err := st.CreateJob(Job{OriginalName: "a.docx", FileKind: "office", Copies: 1, OptionID: opts[0].ID, Status: "needs_review", PricePending: true})
+	if err != nil {
+		t.Fatalf("create j1: %v", err)
+	}
+	if err := st.UpdateJobManualReview(j1.ID, 4, 2, 6, "checked"); err != nil {
+		t.Fatalf("manual review: %v", err)
+	}
+	after, _ := st.GetJob(j1.ID)
+	if after.Status != "queued" || after.PricePending {
+		t.Fatalf("expected queued & price_pending=false, got status=%s pending=%v", after.Status, after.PricePending)
+	}
+	if _, err := st.DeleteJob(j1.ID); err != nil {
+		t.Fatalf("delete j1: %v", err)
+	}
+	j2, err := st.CreateJob(Job{OriginalName: "b.pdf", FileKind: "pdf", Copies: 1, OptionID: opts[0].ID, Status: "queued"})
+	if err != nil {
+		t.Fatalf("create j2: %v", err)
+	}
+	if j2.Code == j1.Code {
+		t.Fatalf("expected unique code after delete, both were %s", j2.Code)
 	}
 }

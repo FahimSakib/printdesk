@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -29,6 +30,7 @@ type Settings struct {
 	AdminPort         int    `json:"admin_port"`
 	NetworkMode       string `json:"network_mode"` // "lan" | "tunnel" | "tailscale" | "port_forward"
 	PublicURLOverride string `json:"public_url_override"`
+	TailscaleHostname string `json:"tailscale_hostname"`
 	AutostartEnabled  bool   `json:"autostart_enabled"`
 	DefaultLang       string `json:"default_lang"` // "bn" | "en"
 }
@@ -266,6 +268,7 @@ CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
 		"admin_port":          "8081",
 		"network_mode":        "lan",
 		"public_url_override": "",
+		"tailscale_hostname":  "printdesk",
 		"autostart_enabled":   "0",
 		"default_lang":        "bn",
 	}
@@ -398,6 +401,7 @@ func (s *Store) GetSettings() (Settings, error) {
 		AdminPort:         parseInt("admin_port", 8081),
 		NetworkMode:       m["network_mode"],
 		PublicURLOverride: m["public_url_override"],
+		TailscaleHostname: m["tailscale_hostname"],
 		AutostartEnabled:  m["autostart_enabled"] == "1",
 		DefaultLang:       m["default_lang"],
 	}, nil
@@ -446,6 +450,7 @@ func (s *Store) SaveSettings(st Settings) error {
 		"admin_port":          strconv.Itoa(st.AdminPort),
 		"network_mode":        st.NetworkMode,
 		"public_url_override": st.PublicURLOverride,
+		"tailscale_hostname":  strings.TrimSpace(st.TailscaleHostname),
 		"autostart_enabled":   strconv.Itoa(boolToInt(st.AutostartEnabled)),
 		"default_lang":        st.DefaultLang,
 	}
@@ -615,14 +620,24 @@ func (s *Store) CreateJob(j Job) (Job, error) {
 		return Job{}, err
 	}
 	now := nowISO()
-	var nextNum int
-	_ = s.db.QueryRow(`SELECT COALESCE(MAX(id), 0) + 101 FROM jobs`).Scan(&nextNum)
-	j.Code = fmt.Sprintf("#%d", nextNum)
 	j.Token = tok
 	j.CreatedAt = now
 	j.UpdatedAt = now
 
-	res, err := s.db.Exec(`
+	tx, err := s.db.Begin()
+	if err != nil {
+		return Job{}, err
+	}
+	defer tx.Rollback()
+
+	var nextNum int
+	// Use sqlite_sequence when present so deleting the latest job never reuses a pickup code.
+	if err := tx.QueryRow(`SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='jobs'), 0) + 101`).Scan(&nextNum); err != nil {
+		_ = tx.QueryRow(`SELECT COALESCE(MAX(id), 0) + 101 FROM jobs`).Scan(&nextNum)
+	}
+	j.Code = fmt.Sprintf("#%d", nextNum)
+
+	res, err := tx.Exec(`
 INSERT INTO jobs(
 	code, token, original_name, stored_path, file_kind, file_size,
 	total_pages, page_range, selected_page_count, copies,
@@ -641,7 +656,13 @@ INSERT INTO jobs(
 		return Job{}, err
 	}
 	j.ID, err = res.LastInsertId()
-	return j, err
+	if err != nil {
+		return Job{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Job{}, err
+	}
+	return j, nil
 }
 
 func scanJob(sc interface{ Scan(...any) error }) (Job, error) {
@@ -750,11 +771,12 @@ func (s *Store) SetJobPaid(id int64, paid bool) error {
 }
 
 // UpdateJobManualReview lets the shop owner set page count, sheets, and price on Office/reviewed jobs.
+// If the job was awaiting review, it moves to queued so the review badge clears cleanly.
 func (s *Store) UpdateJobManualReview(id int64, pages int, totalSheets int, totalPrice float64, note string) error {
 	if pages < 0 || totalSheets < 0 || totalPrice < 0 {
 		return errors.New("values must be non-negative")
 	}
-	_, err := s.db.Exec(`UPDATE jobs SET selected_page_count=?, total_sheets=?, total_price=?, price_pending=0, status_note=?, updated_at=? WHERE id=?`,
+	_, err := s.db.Exec(`UPDATE jobs SET selected_page_count=?, total_sheets=?, total_price=?, price_pending=0, status=CASE WHEN status='needs_review' THEN 'queued' ELSE status END, status_note=?, updated_at=? WHERE id=?`,
 		pages, totalSheets, totalPrice, note, nowISO(), id)
 	return err
 }
@@ -793,11 +815,17 @@ func (s *Store) PruneOldFiles(retentionDays int) (int, error) {
 		targets = append(targets, it)
 	}
 	removed := 0
+	touchedDirs := make(map[string]struct{})
 	for _, it := range targets {
 		if err := os.Remove(it.path); err == nil || os.IsNotExist(err) {
 			_, _ = s.db.Exec(`UPDATE jobs SET stored_path='' WHERE id=?`, it.id)
 			removed++
+			touchedDirs[filepath.Dir(it.path)] = struct{}{}
 		}
+	}
+	for dir := range touchedDirs {
+		// os.Remove only succeeds when the directory is completely empty.
+		_ = os.Remove(dir)
 	}
 	return removed, nil
 }
