@@ -22,11 +22,14 @@ Lightweight, local-first Windows print shop intake & printer routing app built w
   - Local LAN Wi-Fi URL + pure-Go generated QR code (`/api/admin/qr.png`).
   - Optional zero-config Cloudflare Quick Tunnel (`cloudflared`) launcher right from the UI.
   - Custom URL override for router port forwarding or named tunnels.
-- **Local storage, stats & boot auto-start:**
+- **Local storage, stats, tray icon & boot auto-start:**
   - SQLite database stored locally (`printdesk-data/printdesk.sqlite`).
   - Uploaded files saved directly to a configurable PC folder organized by date (`YYYY-MM-DD/`), with optional auto-delete retention (`0 = off`).
-  - One-click **Pause uploads**, **Sound chime**, **Paid/Unpaid** toggle, and `Today / Last 7 days / All time` stats.
-  - Toggleable **Start automatically when Windows boots** (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, no admin rights required).
+  - One-click **Pause uploads**, **Sound chime**, **Paid/Unpaid** toggle, queue search, `Needs review` count badge, overflow row menu (`⋯`), and `Today / Last 7 days / All time` stats.
+  - Native Windows **system tray icon** (`Open Admin Desk`, `Pause/Resume uploads`, `Copy public link`, `Exit PrintDesk`).
+  - Toggleable **Start automatically when Windows boots** (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, no admin rights required, launches minimized with `--background`).
+- **In-app updates via GitHub Releases:**
+  - Admin Desk checks GitHub Releases (including optional `0.0.x` beta prereleases), verifies `checksums.txt` (SHA256), keeps a `.old` rollback copy, and restarts cleanly.
 
 ## Binaries
 
@@ -36,12 +39,23 @@ Lightweight, local-first Windows print shop intake & printer routing app built w
 ## Running
 
 ### On Windows
-1. Copy `dist/printdesk.exe` to a folder on your shop PC (e.g., `C:\PrintDesk\printdesk.exe`).
-2. Double-click `printdesk.exe`. It launches a full standalone Admin Desk window via Edge `--app=` mode (no address bar/tabs).
+1. Download `printdesk.exe` from **GitHub Releases** (when published) or copy `dist/printdesk.exe` to a folder on your shop PC (e.g., `C:\PrintDesk\printdesk.exe`). No Go, Node, npm, git, or drivers required.
+2. Double-click `printdesk.exe`. It opens a standalone Admin Desk window via built-in Edge `--app=` mode (no address bar/tabs) and adds a **PrintDesk** icon to the Windows system tray.
 3. Open **Printers** to verify detected printers (toggle Manual Override if a driver lies about duplex or color).
 4. Open **Options & Pricing** to map your Bangla/English options to your installed printers and rates.
-5. Open **Public Link** to share your LAN QR code, set a port-forwarding URL, or start a Cloudflare Quick Tunnel.
-6. Optional: run with `--background` (automatically used when you enable "Start automatically when Windows boots" in Settings).
+5. Open **Public Link** to share/print your LAN QR code, set a port-forwarding or named tunnel URL (for mobile data), or start a Cloudflare Quick Tunnel (requires optional `cloudflared.exe`).
+6. Open **Settings & Stats** to enable **Start automatically when Windows boots** (launches minimized with `--background` and shows the tray icon on sign-in) and check **App updates (GitHub Releases)** when new versions are available.
+
+### Updating PrintDesk
+- **From inside the app:** Open **Admin Desk → Settings & Stats → App updates**, click **Check for updates**, then **Download & restart** (verifies SHA256 and keeps `printdesk.exe.old` as backup).
+- **Manual fallback:** Exit PrintDesk from the system tray, replace `printdesk.exe`, keep your `printdesk-data/` folder untouched, and launch again.
+
+### Creating a Release (maintainers)
+Tag pushes matching `v*` trigger `.github/workflows/release.yml`, which tests, builds `printdesk.exe` + `printdesk-linux` + `checksums.txt`, and publishes a GitHub Release (`v0.0.*` and `*-*` tags are automatically marked as beta prereleases):
+```bash
+git tag v0.0.1
+git push origin v0.0.1
+```
 
 ### On Linux (review / dev preview)
 ```bash
