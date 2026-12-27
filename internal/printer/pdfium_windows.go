@@ -239,26 +239,27 @@ func buildPrinterDEVMODE(printerName string, color, duplex, landscape bool, copi
 }
 
 // printPDFWithPDFium renders PDF pages directly into the Windows printer GDI/EMF DC using PDFium.
-func printPDFWithPDFium(dllPath string, req Request) error {
+// Returns the mode used ("PDFium grayscale" or "PDFium vector") on success.
+func printPDFWithPDFium(dllPath string, req Request) (string, error) {
 	data, err := os.ReadFile(req.FilePath)
 	if err != nil {
-		return fmt.Errorf("read pdf: %w", err)
+		return "", fmt.Errorf("read pdf: %w", err)
 	}
 	if len(data) == 0 {
-		return fmt.Errorf("pdf file is empty")
+		return "", fmt.Errorf("pdf file is empty")
 	}
 
 	pdfiumMu.Lock()
 	defer pdfiumMu.Unlock()
 
 	if err := ensurePDFiumLoaded(dllPath); err != nil {
-		return err
+		return "", err
 	}
 
 	doc, _, _ := fnLoadMemDoc.Call(uintptr(unsafe.Pointer(&data[0])), uintptr(int32(len(data))), 0)
 	if doc == 0 {
 		runtime.KeepAlive(data)
-		return fmt.Errorf("PDFium could not open PDF document")
+		return "", fmt.Errorf("PDFium could not open PDF document")
 	}
 	defer func() {
 		fnCloseDoc.Call(doc)
@@ -269,7 +270,7 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 	pageCount := int(int32(cntPtr))
 	pages := parsePDFPageRange(req.PageRange, pageCount)
 	if len(pages) == 0 {
-		return fmt.Errorf("no valid pages selected (page_count=%d)", pageCount)
+		return "", fmt.Errorf("no valid pages selected (page_count=%d)", pageCount)
 	}
 
 	// Match orientation to the first selected page.
@@ -281,7 +282,7 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 
 	devModeBuf, err := buildPrinterDEVMODE(req.PrinterName, req.ColorMode == "color", req.Duplex, landscape, req.Copies)
 	if err != nil {
-		return err
+		return "", err
 	}
 	driverPtr, _ := syscall.UTF16PtrFromString("WINSPOOL")
 	printerPtr, _ := syscall.UTF16PtrFromString(req.PrinterName)
@@ -292,7 +293,7 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 		uintptr(unsafe.Pointer(&devModeBuf[0])),
 	)
 	if hdc == 0 {
-		return fmt.Errorf("CreateDCW failed for %q: %w", req.PrinterName, dcErr)
+		return "", fmt.Errorf("CreateDCW failed for %q: %w", req.PrinterName, dcErr)
 	}
 	defer procDeleteDC.Call(hdc)
 
@@ -303,7 +304,7 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 	}
 	jobID, _, startErr := procStartDocW.Call(hdc, uintptr(unsafe.Pointer(&di)))
 	if int32(jobID) <= 0 {
-		return fmt.Errorf("StartDocW failed: %w", startErr)
+		return "", fmt.Errorf("StartDocW failed: %w", startErr)
 	}
 
 	aborted := true
@@ -318,29 +319,30 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 	devW := float64(int32(horzPtr))
 	devH := float64(int32(vertPtr))
 	if devW <= 0 || devH <= 0 {
-		return fmt.Errorf("printer returned invalid printable area %gx%g", devW, devH)
+		return "", fmt.Errorf("printer returned invalid printable area %gx%g", devW, devH)
 	}
 
 	flags := uintptr(fpdfPrinting | fpdfAnnot)
-	if req.ColorMode != "color" {
-		flags |= fpdfGrayscale
+	// Always rasterize B&W jobs via PDFium's C++ bitmap renderer and clamp R==G==B per pixel.
+	// Do not gate on PrinterSupportsColor: drivers frequently misreport color capability and
+	// ignore dmColor=MONOCHROME, while FPDF_GRAYSCALE does not convert vector GDI calls.
+	forceGrayBitmap := req.ColorMode != "color"
+	modeLabel := "PDFium vector"
+	if forceGrayBitmap {
+		modeLabel = "PDFium grayscale"
 	}
-	// On color-capable printers, many consumer drivers (e.g. inkjet) ignore dmColor=MONOCHROME
-	// and PDFium's FPDF_GRAYSCALE flag does not convert vector GDI calls. Rasterize via PDFium's
-	// C++ bitmap renderer and force R==G==B per pixel so color ink cannot leak.
-	forceGrayBitmap := req.ColorMode != "color" && req.PrinterSupportsColor
 
 	for _, pNum := range pages {
 		idx := int32(pNum - 1)
 		pg, _, _ := fnLoadPage.Call(doc, uintptr(idx))
 		if pg == 0 {
-			return fmt.Errorf("PDFium failed to load page %d", pNum)
+			return "", fmt.Errorf("PDFium failed to load page %d", pNum)
 		}
 
 		var pw, ph float64
 		if r, _, _ := fnGetPageSz.Call(doc, uintptr(idx), uintptr(unsafe.Pointer(&pw)), uintptr(unsafe.Pointer(&ph))); r == 0 || pw <= 0 || ph <= 0 {
 			fnClosePage.Call(pg)
-			return fmt.Errorf("PDFium failed to read size of page %d", pNum)
+			return "", fmt.Errorf("PDFium failed to read size of page %d", pNum)
 		}
 
 		scale := math.Min(devW/pw, devH/ph)
@@ -351,28 +353,28 @@ func printPDFWithPDFium(dllPath string, req Request) error {
 
 		if sp, _, spErr := procStartPage.Call(hdc); int32(sp) <= 0 {
 			fnClosePage.Call(pg)
-			return fmt.Errorf("StartPage failed on page %d: %w", pNum, spErr)
+			return "", fmt.Errorf("StartPage failed on page %d: %w", pNum, spErr)
 		}
 		if forceGrayBitmap {
 			if bErr := renderPageGrayscaleBitmap(hdc, pg, pw, ph, startX, startY, drawW, drawH); bErr != nil {
 				fnClosePage.Call(pg)
-				return bErr
+				return "", bErr
 			}
 		} else {
 			fnRenderPage.Call(hdc, pg, uintptr(startX), uintptr(startY), uintptr(drawW), uintptr(drawH), 0, flags)
 		}
 		fnClosePage.Call(pg)
 		if ep, _, epErr := procEndPage.Call(hdc); int32(ep) <= 0 {
-			return fmt.Errorf("EndPage failed on page %d: %w", pNum, epErr)
+			return "", fmt.Errorf("EndPage failed on page %d: %w", pNum, epErr)
 		}
 	}
 
 	if ed, _, edErr := procEndDoc.Call(hdc); int32(ed) <= 0 {
-		return fmt.Errorf("EndDoc failed: %w", edErr)
+		return "", fmt.Errorf("EndDoc failed: %w", edErr)
 	}
 	aborted = false
 	runtime.KeepAlive(devModeBuf)
-	return nil
+	return modeLabel, nil
 }
 
 func renderPageGrayscaleBitmap(hdc, pg uintptr, pw, ph float64, startX, startY, drawW, drawH int32) error {
@@ -428,6 +430,7 @@ func renderPageGrayscaleBitmap(hdc, pg uintptr, pw, ph float64, startX, startY, 
 		biPlanes:      1,
 		biBitCount:    32,
 		biCompression: biRGB,
+		biSizeImage:   uint32(len(pixels)),
 	}
 	res, _, callErr := procStretchDIBits.Call(
 		hdc,

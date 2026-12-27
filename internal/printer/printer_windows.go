@@ -150,8 +150,8 @@ func Print(req Request) (string, error) {
 		script = buildImagePrintScript(absPath, req.PrinterName, req.ColorMode == "color", req.Duplex, copies)
 	case "pdf":
 		if dllPath, ok := FindPDFiumDLL(); ok {
-			if pdfErr := printPDFWithPDFium(dllPath, req); pdfErr == nil {
-				return "PDFium", nil
+			if mode, pdfErr := printPDFWithPDFium(dllPath, req); pdfErr == nil {
+				return mode, nil
 			} else {
 				log.Printf("[printer] PDFium failed, falling back to PowerShell: %v", pdfErr)
 			}
