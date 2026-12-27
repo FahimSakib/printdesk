@@ -1,6 +1,8 @@
 package server
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -56,7 +58,31 @@ func (a *App) effectivePrinters() ([]printer.Info, error) {
 	if err != nil {
 		return nil, err
 	}
-	return printer.MergeConfig(detected, configs), nil
+	merged := printer.MergeConfig(detected, configs)
+	a.printerCacheMu.Lock()
+	a.printerCache = merged
+	a.printerCacheExpiry = time.Now().Add(20 * time.Second)
+	a.printerCacheMu.Unlock()
+	return merged, nil
+}
+
+func (a *App) effectivePrintersCached() ([]printer.Info, error) {
+	a.printerCacheMu.Lock()
+	if time.Now().Before(a.printerCacheExpiry) && a.printerCache != nil {
+		out := a.printerCache
+		a.printerCacheMu.Unlock()
+		return out, nil
+	}
+	a.printerCacheMu.Unlock()
+	return a.effectivePrinters()
+}
+
+func randomHexSuffix(n int) string {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano()%10000, 10)
+	}
+	return hex.EncodeToString(b)
 }
 
 func (a *App) handlePublicConfig(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +96,7 @@ func (a *App) handlePublicConfig(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "failed to load print options")
 		return
 	}
-	printers, _ := a.effectivePrinters()
+	printers, _ := a.effectivePrintersCached()
 
 	dto := make([]publicOptionDTO, 0, len(opts))
 	for _, o := range opts {
@@ -221,7 +247,7 @@ func (a *App) handlePublicUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	safeName := sanitizeFilename(header.Filename)
-	storedName := fmt.Sprintf("%s_%s", time.Now().Format("150405.000"), safeName)
+	storedName := fmt.Sprintf("%s_%s_%s", time.Now().Format("150405.000"), randomHexSuffix(3), safeName)
 	storedPath := filepath.Join(destDir, storedName)
 
 	dst, err := os.Create(storedPath)
@@ -238,7 +264,7 @@ func (a *App) handlePublicUpload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	info := docinfo.Inspect(storedPath, header.Filename)
-	printers, _ := a.effectivePrinters()
+	printers, _ := a.effectivePrintersCached()
 	_, supportsDuplex := printer.EffectiveCapabilities(opt, printers)
 
 	quote, qErr := pricing.Calculate(pricing.QuoteInput{
@@ -554,6 +580,15 @@ func (a *App) handleAdminDeleteJob(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "invalid job id")
 		return
 	}
+	job, err := a.Store.GetJob(id)
+	if err != nil {
+		writeErr(w, 404, "job not found")
+		return
+	}
+	if job.Status == "printing" {
+		writeErr(w, 409, "Cannot delete a job while it is actively printing. Wait for it to finish or cancel it first.")
+		return
+	}
 	path, err := a.Store.DeleteJob(id)
 	if err != nil {
 		writeErr(w, 404, "job not found")
@@ -769,6 +804,9 @@ func (a *App) handleAdminTailscaleStart(w http.ResponseWriter, r *http.Request) 
 	}
 	st, _ := a.Store.GetSettings()
 	st.NetworkMode = "tailscale"
+	if strings.TrimSpace(body.Hostname) != "" {
+		st.TailscaleHostname = strings.TrimSpace(body.Hostname)
+	}
 	_ = a.Store.SaveSettings(st)
 	writeJSON(w, 200, a.networkStatus(st))
 }

@@ -86,7 +86,11 @@ func main() {
 
 	if settings.NetworkMode == "tailscale" {
 		go func() {
-			if err := tsnetMgr.Start("printdesk", "", pubHandler); err != nil {
+			host := settings.TailscaleHostname
+			if host == "" {
+				host = "printdesk"
+			}
+			if err := tsnetMgr.Start(host, "", pubHandler); err != nil {
 				log.Printf("tsnet auto-start skipped: %v", err)
 			}
 		}()

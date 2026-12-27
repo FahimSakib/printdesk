@@ -18,9 +18,10 @@ type Event struct {
 
 // Worker processes queued print jobs sequentially and broadcasts real-time updates to Admin tabs.
 type Worker struct {
-	st     *store.Store
-	queue  chan int64
-	stopCh chan struct{}
+	st       *store.Store
+	queue    chan int64
+	stopCh   chan struct{}
+	stopOnce sync.Once
 
 	mu   sync.RWMutex
 	subs map[chan Event]struct{}
@@ -42,9 +43,9 @@ func (w *Worker) Start() {
 	go w.runRetentionLoop()
 }
 
-// Stop signals background loops to exit cleanly.
+// Stop signals background loops to exit cleanly (safe to call multiple times).
 func (w *Worker) Stop() {
-	close(w.stopCh)
+	w.stopOnce.Do(func() { close(w.stopCh) })
 }
 
 // Enqueue schedules a job ID for immediate printing on its target printer.

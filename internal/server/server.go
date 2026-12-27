@@ -9,9 +9,11 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"time"
 
 	"printdesk/internal/jobs"
 	"printdesk/internal/network"
+	"printdesk/internal/printer"
 	"printdesk/internal/store"
 	"printdesk/web"
 )
@@ -24,6 +26,10 @@ type App struct {
 	Tsnet         *network.TsnetManager
 	PublicHandler http.Handler
 	OnRestart     func()
+
+	printerCacheMu     sync.Mutex
+	printerCache       []printer.Info
+	printerCacheExpiry time.Time
 }
 
 // NewPublicHandler serves ONLY customer-facing upload/quote/status endpoints.
