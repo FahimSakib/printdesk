@@ -211,7 +211,18 @@
 .btn--sm {
   min-height: 32px;
   padding: 0 var(--space-sm);
+  gap: var(--space-2xs);
   font-size: var(--text-xs);
+}
+
+.btn--sm .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.btn--icon > span {
+  display: inline-block;
+  line-height: 1;
 }
 
 .btn--lg {
@@ -932,24 +943,17 @@
 
 .option-row__lead {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-sm);
   min-width: 0;
 }
 
 .option-row__icon {
+  display: block;
   width: 24px;
   height: 24px;
-  margin-top: var(--space-3xs);
   flex-shrink: 0;
   color: var(--color-ink);
-}
-
-.option-row__price-sub {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2xs);
 }
 
 .option-row__name {
@@ -973,10 +977,19 @@
 }
 
 .option-row__price-sub {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2xs);
+  margin-top: var(--space-3xs);
   font-family: var(--font-body);
   font-size: var(--text-xs);
   color: var(--color-muted);
+}
+
+.option-row__price-sub .ico {
+  width: 13px;
+  height: 13px;
 }
 
 .controls-grid {
@@ -1262,10 +1275,10 @@
 
 /* Crisp inline UI icons (zero external icon library) */
 .ico {
+  display: block;
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  vertical-align: middle;
 }
 
 .ico--lg {
@@ -1279,6 +1292,15 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-xs);
+}
+
+.btn--sm.btn--icon {
+  gap: var(--space-2xs);
+}
+
+.btn--icon > span {
+  display: inline-block;
+  line-height: 1;
 }
 
 /* Collapsible extra print settings (copies & page range) */

@@ -140,7 +140,7 @@
     const paused = Boolean(state.settings.uploads_paused);
     const pBtn = $('pauseToggleBtn');
     const pauseIcon = paused
-      ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`
+      ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>`
       : `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
     pBtn.innerHTML = `${pauseIcon}<span>${paused ? 'Resume uploads' : 'Pause uploads'}</span>`;
     pBtn.className = paused ? 'btn btn--sm btn--icon btn--paused' : 'btn btn--sm btn--icon';
@@ -148,8 +148,8 @@
     const sBtn = $('soundToggleBtn');
     const snd = Boolean(state.settings.sound_enabled);
     const soundIcon = snd
-      ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>`
-      : `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 5 7 9 3 9 3 15 7 15 12 19 12 5"/><path d="M16 9a4.5 4.5 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>`
+      : `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 5 7 9 3 9 3 15 7 15 12 19 12 5"/><line x1="21" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="21" y2="15"/></svg>`;
     sBtn.innerHTML = `${soundIcon}<span>${snd ? 'Sound: On' : 'Sound: Off'}</span>`;
     sBtn.className = 'btn btn--quiet btn--sm btn--icon';
     sBtn.setAttribute('aria-pressed', String(snd));
