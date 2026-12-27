@@ -160,13 +160,10 @@
     list.innerHTML = state.config.options.map((o) => {
       const selected = o.id === state.selectedOptionId;
       const modeIcon = o.color_mode === 'color'
-        ? `<svg class="option-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8.5" r="4.5" fill="var(--color-accent)" fill-opacity="0.22"/><circle cx="8.8" cy="14" r="4.5" fill="var(--color-warning)" fill-opacity="0.28"/><circle cx="15.2" cy="14" r="4.5" fill="var(--color-success)" fill-opacity="0.24"/></svg>`
-        : `<svg class="option-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>`;
-      const duplexIcon = o.supports_duplex
-        ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="10" height="13"/><path d="M9 20h9V8"/></svg>`
-        : '';
+        ? `<svg class="option-row__icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="3.5" width="16" height="7" fill="#8CCBFF"/><rect x="6.5" y="7.5" width="1.5" height="3" fill="#3A3C40"/><rect x="24" y="7.5" width="1.5" height="3" fill="#3A3C40"/><path d="M3 14a3.5 3.5 0 0 1 3.5-3.5h19A3.5 3.5 0 0 1 29 14v2.5H3Z" fill="#5A5D61"/><path d="M3 16.5h26V20a3.5 3.5 0 0 1-3.5 3.5h-19A3.5 3.5 0 0 1 3 20Z" fill="#3A3C40"/><circle cx="25.2" cy="13.6" r="1.25" fill="#16C66A"/><rect x="6" y="18.5" width="20" height="2.6" rx="1.3" fill="#1E2022"/><rect x="8" y="19.8" width="16" height="8.7" fill="#8CCBFF"/><rect x="8" y="19.8" width="16" height="1.5" fill="#3697F2"/><rect x="10.5" y="23.1" width="11" height="1.5" fill="#1A66C2"/><rect x="10.5" y="25.6" width="8.5" height="1.5" fill="#1A66C2"/></svg>`
+        : `<svg class="option-row__icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10.5V5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 23 5v5.5"/><path d="M8 23H5.5A2.5 2.5 0 0 1 3 20.5V13a2.5 2.5 0 0 1 2.5-2.5h21A2.5 2.5 0 0 1 29 13v7.5a2.5 2.5 0 0 1-2.5 2.5H24"/><line x1="22.5" y1="14" x2="25" y2="14"/><line x1="6" y1="17.8" x2="26" y2="17.8"/><path d="M8 17.8V27a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 24 27v-9.2"/><line x1="11.5" y1="20.7" x2="20.5" y2="20.7"/><line x1="11.5" y1="23.2" x2="20.5" y2="23.2"/><line x1="11.5" y1="25.7" x2="20.5" y2="25.7"/></svg>`;
       const duplexSub = o.supports_duplex
-        ? `${duplexIcon}<span>${t('duplexRateLabel')}: ${formatMoney(o.price_duplex)}</span>`
+        ? `${t('duplexRateLabel')}: ${formatMoney(o.price_duplex)}`
         : t('duplexUnsupportedLabel');
       return `
         <label class="option-row ${selected ? 'is-selected' : ''}">
